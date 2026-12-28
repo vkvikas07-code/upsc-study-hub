@@ -1,4 +1,5 @@
 
+import { MathText } from '../components/MathText';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { TopBar } from '../components/TopBar';
 import { MainsPyqArchive } from '../components/MainsPyqArchive';
@@ -361,7 +362,7 @@ export function MainsPracticePage() {
             </div>
 
             <h3 style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.5 }}>
-              {q.question}
+             <MathText text={q.question} />
             </h3>
             <p><strong>Subject:</strong> {q.subject}{q.topic ? ` / ${q.topic}` : ''}</p>
 
@@ -385,7 +386,9 @@ export function MainsPracticePage() {
                 ['Conclusion', q.conclusion_hint]] as Array<[string, string | null]>).filter(([, value]) =>
                   Boolean(value)).map(([heading, value]) =>
                   <div className="panel" key={heading}><strong>{heading}</strong>
-                    <p style={{ whiteSpace: 'pre-wrap' }}>{value}</p></div>)}
+             <p style={{ whiteSpace: 'pre-wrap' }}>
+  <MathText text={value} />
+</p> </div>)}
             </div>}
           </article>)}
         </section>}
