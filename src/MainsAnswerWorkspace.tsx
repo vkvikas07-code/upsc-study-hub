@@ -1,6 +1,4 @@
 
-
-
 import { MathText } from './components/MathText';
 
 import {
