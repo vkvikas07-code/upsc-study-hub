@@ -1,3 +1,10 @@
+
+import {
+  TopBar
+} from './components/TopBar';
+
+import { MathText } from './components/MathText';
+
 import {
   useEffect,
   useMemo,
@@ -1446,7 +1453,7 @@ export function MainsAnswerWorkspace({
               1.45
           }}
         >
-          {question.question}
+         <MathText text={question.question} />
         </h2>
 
 
@@ -2172,7 +2179,7 @@ export function MainsAnswerWorkspace({
             >
 
               {
-                question.syllabus_link && (
+                <MathText text={question.syllabus_link} /> && (
 
                 <div
                   className="panel"
@@ -2187,7 +2194,7 @@ export function MainsAnswerWorkspace({
 
                   <p>
                     {
-                      question.syllabus_link
+                      <MathText text={question.syllabus_link} />
                     }
                   </p>
 
@@ -2197,7 +2204,7 @@ export function MainsAnswerWorkspace({
 
 
               {
-                question.introduction_hint && (
+                <MathText text={question.introduction_hint} /> && (
 
                 <div
                   className="panel"
@@ -2217,7 +2224,7 @@ export function MainsAnswerWorkspace({
                     }}
                   >
                     {
-                      question.introduction_hint
+                      <MathText text={question.introduction_hint} />
                     }
                   </p>
 
@@ -2227,7 +2234,7 @@ export function MainsAnswerWorkspace({
 
 
               {
-                question.answer_framework && (
+                <MathText text={question.answer_framework} /> && (
 
                 <div
                   className="panel"
@@ -2250,7 +2257,7 @@ export function MainsAnswerWorkspace({
                     }}
                   >
                     {
-                      question.answer_framework
+                      <MathText text={question.answer_framework} />
                     }
                   </p>
 
@@ -2269,7 +2276,7 @@ export function MainsAnswerWorkspace({
 
 
               {
-                question.key_points && (
+                <MathText text={question.key_points} /> && (
 
                 <div
                   className="panel"
@@ -2302,7 +2309,7 @@ export function MainsAnswerWorkspace({
 
 
               {
-                question.conclusion_hint && (
+                <MathText text={question.conclusion_hint} /> && (
 
                 <div
                   className="panel"
@@ -2322,7 +2329,7 @@ export function MainsAnswerWorkspace({
                     }}
                   >
                     {
-                      question.conclusion_hint
+                      <MathText text={question.conclusion_hint} />
                     }
                   </p>
 
