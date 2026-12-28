@@ -1,6 +1,5 @@
 
-import {
-} from './components/TopBar';
+
 
 import { MathText } from './components/MathText';
 
@@ -2178,7 +2177,7 @@ export function MainsAnswerWorkspace({
             >
 
               {
-                <MathText text={question.syllabus_link} /> && (
+                question.syllabus_link && (
 
                 <div
                   className="panel"
@@ -2203,8 +2202,7 @@ export function MainsAnswerWorkspace({
 
 
               {
-                <MathText text={question.introduction_hint} /> && (
-
+                question.introduction_hint && (
                 <div
                   className="panel"
                 >
@@ -2233,7 +2231,7 @@ export function MainsAnswerWorkspace({
 
 
               {
-                <MathText text={question.answer_framework} /> && (
+                question.answer_framework && (
 
                 <div
                   className="panel"
@@ -2255,8 +2253,11 @@ export function MainsAnswerWorkspace({
                         1.75
                     }}
                   >
-                   {
-  question.answer_framework && (
+                  
+{
+  <MathText text={question.answer_framework} />
+}
+
                     }
                   </p>
 
@@ -2275,7 +2276,7 @@ export function MainsAnswerWorkspace({
 
 
               {
-                <MathText text={question.key_points} /> && (
+                question.key_points && (
 
                 <div
                   className="panel"
@@ -2308,7 +2309,7 @@ export function MainsAnswerWorkspace({
 
 
               {
-                <MathText text={question.conclusion_hint} /> && (
+                question.conclusion_hint && (
 
                 <div
                   className="panel"
