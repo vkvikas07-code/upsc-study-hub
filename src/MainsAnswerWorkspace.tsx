@@ -2255,10 +2255,9 @@ export function MainsAnswerWorkspace({
                   >
                   
 {
-  <MathText text={question.answer_framework} />
-}
+ <MathText text={question.answer_framework} />
 
-                    }
+                    
                   </p>
 
                 </div>
