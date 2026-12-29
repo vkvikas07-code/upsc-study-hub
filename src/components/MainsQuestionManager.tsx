@@ -10,6 +10,7 @@ import {
   uploadMainsFrameworkImages
 } from '../lib/mainsImages';
 import { MainsStudentPreview } from './MainsStudentPreview';
+import { getMainsSolution, saveMainsSolution } from '../lib/mainsSolutions';
 
 type Section = 'gs' | 'essay' | 'optional' | 'language';
 type QuestionType = 'practice' | 'pyq';
@@ -24,9 +25,8 @@ type Question = {
   gs_paper: string | null; optional_subject: string | null; optional_paper: string | null;
   gs_relevance_papers: string[] | null; subject: string; topic: string | null;
   syllabus_link: string | null; directive: string | null; marks: number | null;
-  word_limit: number | null; pyq_year: number | null; answer_framework: string | null;
-  key_points: string | null; introduction_hint: string | null;
-  conclusion_hint: string | null; framework_image_paths: string[] | null;
+  word_limit: number | null; pyq_year: number | null;
+  framework_image_paths: string[] | null;
   source: string | null; source_url: string | null; tags: string[] | null;
   difficulty: Difficulty; status: Status; created_at: string;
 };
@@ -100,7 +100,6 @@ const OPTIONALS = [
 const SELECT = `id,question,question_type,section_type,exam_authority,exam_name,state_name,
   paper_name,gs_paper,optional_subject,optional_paper,gs_relevance_papers,
   subject,topic,syllabus_link,directive,marks,word_limit,pyq_year,
-  answer_framework,key_points,introduction_hint,conclusion_hint,
   framework_image_paths,source,source_url,tags,difficulty,status,created_at`;
 const PAGE_SIZE = 500;
 const MAX_IMAGES = 6;
@@ -250,6 +249,8 @@ export function MainsQuestionManager() {
     const wasEditing = Boolean(editingId);
     setSaving(true); setMessage('Checking duplicate questions...');
     let rowSaved = false;
+    let savedQuestionId: string | null = null;
+    let uploadedLinked = false;
     let uploaded: string[] = [];
     try {
       const { data: auth, error: authError } = await supabase.auth.getUser();
@@ -289,13 +290,28 @@ export function MainsQuestionManager() {
       if (result.error || !result.data) throw result.error || new Error('Database save failed.');
       rowSaved = true;
       const id = String(result.data.id);
+      savedQuestionId = id;
       if (pendingImages.length) {
         uploaded = await uploadMainsFrameworkImages({ questionId: id,
           files: pendingImages.map(image => image.file) });
         const { error } = await supabase.from('mains_questions')
           .update({ framework_image_paths: [...savedPaths, ...uploaded] }).eq('id', id);
         if (error) throw error;
+        uploadedLinked = true;
       }
+
+      // Stage 8B: keep the legacy fields temporarily for the current
+      // student pages, but also persist the protected solution copy.
+      // Both sources stay aligned until the student migration is complete.
+      await saveMainsSolution({
+        question_id: id,
+        answer_framework: form.framework.trim() || null,
+        key_points: form.keyPoints.trim() || null,
+        introduction_hint: form.introduction.trim() || null,
+        conclusion_hint: form.conclusion.trim() || null,
+        framework_image_paths: [...savedPaths, ...uploaded]
+      });
+
       const removed = originalPaths.filter(path => !savedPaths.includes(path));
       let warning = '';
       if (removed.length) {
@@ -305,17 +321,44 @@ export function MainsQuestionManager() {
       resetForm(); await loadQuestions();
       setMessage((wasEditing ? 'Question updated.' : 'Question created.') + warning);
     } catch (error) {
-      if (uploaded.length) {
+      // Do not delete uploaded files that are already linked to the row.
+      // Doing so would break its saved images on a solution-sync error.
+      if (uploaded.length && !uploadedLinked) {
         try { await removeMainsFrameworkImages(uploaded); }
         catch (cleanupError) { console.error(cleanupError); }
       }
-      setMessage((rowSaved ? 'Question saved, but framework image upload/update failed: ' : 'Save failed: ') + errorText(error));
-      if (rowSaved) await loadQuestions();
+      if (rowSaved) {
+        // Keep this form in edit mode so a failed secure write can be retried
+        // without creating a duplicate question or reuploading linked files.
+        if (savedQuestionId) setEditingId(savedQuestionId);
+        if (uploadedLinked) {
+          setSavedPaths([...savedPaths, ...uploaded]);
+          clearPending();
+        }
+        await loadQuestions();
+      }
+      setMessage((rowSaved
+        ? 'Question details were saved, but image/secure solution sync failed. Review and click Update Question to retry: '
+        : 'Save failed: ') + errorText(error));
     } finally { setSaving(false); }
   }
 
   async function startEdit(item: Question) {
-    const paths = list(item.framework_image_paths);
+    // Admin/editor RLS permits this protected lookup. Do not silently
+    // replace a missing secure answer with blank fields when editing.
+    let solution;
+    try {
+      solution = await getMainsSolution(item.id);
+      if (!solution) {
+        setMessage('Protected answer not found for this question. Please verify the solutions migration before editing.');
+        return;
+      }
+    } catch (error) {
+      setMessage('Unable to load protected answer: ' + errorText(error));
+      return;
+    }
+
+    const paths = solution.framework_image_paths;
     clearPending(); setSavedPaths(paths); setImageUrls({});
     setEditingId(item.id);
     setForm({
@@ -329,8 +372,8 @@ export function MainsQuestionManager() {
       directive: item.directive || 'Discuss', marks: item.marks == null ? '' : String(item.marks),
       wordLimit: item.word_limit == null ? '' : String(item.word_limit),
       pyqYear: item.pyq_year == null ? '' : String(item.pyq_year),
-      framework: item.answer_framework || '', keyPoints: item.key_points || '',
-      introduction: item.introduction_hint || '', conclusion: item.conclusion_hint || '',
+      framework: solution.answer_framework || '', keyPoints: solution.key_points || '',
+      introduction: solution.introduction_hint || '', conclusion: solution.conclusion_hint || '',
       source: item.source || '', sourceUrl: item.source_url || '',
       tags: list(item.tags).join(', '), difficulty: item.difficulty || 'medium',
       status: item.status || 'draft'
@@ -677,3 +720,6 @@ export function MainsQuestionManager() {
 }
 
 export default MainsQuestionManager;
+
+
+
