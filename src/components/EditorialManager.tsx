@@ -181,13 +181,37 @@ const panelStyle: CSSProperties = {
   padding: 16,
   marginBottom: 16,
   border: '1px solid rgba(148,163,184,.2)',
-  borderRadius: 12
+  borderRadius: 12,
+  minWidth: 0,
+  boxSizing: 'border-box'
+};
+
+const checkboxGroupStyle: CSSProperties = {
+  display: 'flex',
+  flexDirection: 'row',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  justifyContent: 'flex-start',
+  gap: 10,
+  width: '100%',
+  marginTop: 10,
+  marginBottom: 20
+};
+
+const buttonGroupStyle: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  gap: 10,
+  marginTop: 12
 };
 
 function today() {
   const date = new Date();
+
   return new Date(
-    date.getTime() - date.getTimezoneOffset() * 60000
+    date.getTime() -
+    date.getTimezoneOffset() * 60000
   ).toISOString().slice(0, 10);
 }
 
@@ -275,7 +299,9 @@ function Field({
       style={{
         display: 'grid',
         gap: 6,
-        marginBottom: 14
+        marginBottom: 14,
+        width: '100%',
+        minWidth: 0
       }}
     >
       <strong style={{ fontSize: 13 }}>
@@ -321,7 +347,8 @@ function SelectField({
       style={{
         display: 'grid',
         gap: 6,
-        marginBottom: 14
+        marginBottom: 14,
+        width: '100%'
       }}
     >
       <strong style={{ fontSize: 13 }}>
@@ -343,34 +370,93 @@ function SelectField({
   );
 }
 
+// ================================================
+// CORRECTED CHECKBOX COMPONENT
+// ================================================
+
 function CheckField({
   label,
   checked,
-  onChange
+  onChange,
+  fullWidth = false
 }: {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  fullWidth?: boolean;
 }) {
   return (
     <label
       style={{
-        display: 'flex',
+        display: 'inline-flex',
+        flexDirection: 'row',
         alignItems: 'center',
-        gap: 8,
-        padding: '7px 0',
-        cursor: 'pointer'
+        justifyContent: 'flex-start',
+        gap: 10,
+        padding: '10px 14px',
+        margin: 0,
+        width: fullWidth ? '100%' : 'fit-content',
+        maxWidth: '100%',
+        minHeight: 44,
+        boxSizing: 'border-box',
+        borderRadius: 8,
+        border: checked
+          ? '1px solid #2dd4bf'
+          : '1px solid rgba(148,163,184,.25)',
+        background: checked
+          ? 'rgba(20,184,166,.12)'
+          : 'rgba(148,163,184,.04)',
+        cursor: 'pointer',
+        color: checked ? '#5eead4' : '#e2e8f0',
+        fontSize: 14,
+        fontWeight: 500,
+        textAlign: 'left'
       }}
     >
       <input
         type="checkbox"
         checked={checked}
         onChange={e => onChange(e.target.checked)}
+        style={{
+          appearance: 'auto',
+          display: 'inline-block',
+          width: 17,
+          height: 17,
+          minWidth: 17,
+          minHeight: 17,
+          maxWidth: 17,
+          maxHeight: 17,
+          padding: 0,
+          margin: 0,
+          flex: '0 0 17px',
+          accentColor: '#14b8a6',
+          cursor: 'pointer',
+          boxShadow: 'none'
+        }}
       />
-      {label}
+
+      <span
+        style={{
+          display: 'inline-block',
+          flex: '0 1 auto',
+          minWidth: 0,
+          width: 'auto',
+          lineHeight: 1.5,
+          whiteSpace: fullWidth ? 'normal' : 'nowrap',
+          overflowWrap: 'normal',
+          wordBreak: 'normal',
+          textAlign: 'left'
+        }}
+      >
+        {label}
+      </span>
     </label>
   );
 }
+
+// ================================================
+// MAIN EDITORIAL MANAGER
+// ================================================
 
 export function EditorialManager() {
   const [form, setForm] =
@@ -393,6 +479,7 @@ export function EditorialManager() {
   const [error, setError] = useState('');
 
   const [search, setSearch] = useState('');
+
   const [statusFilter, setStatusFilter] =
     useState('all');
 
@@ -490,9 +577,11 @@ export function EditorialManager() {
     if (m.error) throw m.error;
 
     setSources((s.data || []) as Source[]);
+
     setPrelimsLinks(
       (p.data || []) as QuestionLink[]
     );
+
     setMainsLinks(
       (m.data || []) as QuestionLink[]
     );
@@ -516,9 +605,6 @@ export function EditorialManager() {
     setBusy(true);
     setError('');
     setMessage('');
-    setSources([]);
-    setPrelimsLinks([]);
-    setMainsLinks([]);
     setQuestionResults([]);
     setSource(emptySource());
 
@@ -538,12 +624,18 @@ export function EditorialManager() {
 
       setTab('Basic Details');
       setPreview(false);
+
     } catch (reason) {
       setError(messageOf(reason));
+
     } finally {
       setBusy(false);
     }
   }
+
+  // ==============================================
+  // EDITORIAL VALIDATION
+  // ==============================================
 
   function validate(status: Status) {
     if (!form.title.trim()) {
@@ -639,6 +731,10 @@ export function EditorialManager() {
     return '';
   }
 
+  // ==============================================
+  // SAVE EDITORIAL
+  // ==============================================
+
   async function save(
     status: Status,
     addNext = false
@@ -648,6 +744,9 @@ export function EditorialManager() {
       return;
     }
 
+    setError('');
+    setMessage('');
+
     const validationError = validate(status);
 
     if (validationError) {
@@ -656,39 +755,69 @@ export function EditorialManager() {
     }
 
     setBusy(true);
-    setError('');
-    setMessage('');
 
     try {
       const payload: Record<string, unknown> = {
         title: form.title.trim(),
+
         original_headline:
           form.original_headline.trim(),
+
         topic_key:
           form.topic_key.trim().toLowerCase(),
-        publication_date: form.publication_date,
+
+        publication_date:
+          form.publication_date,
+
         language: form.language,
         subject: form.subject,
         topic: form.topic,
         subtopic: form.subtopic,
         gs_papers: form.gs_papers,
         syllabus_link: form.syllabus_link,
-        tags: form.tags,
+
+        tags: Array.from(
+          new Set(
+            form.tags
+              .map(tag => tag.trim())
+              .filter(Boolean)
+          )
+        ),
+
         importance: form.importance,
-        prelims_relevant: form.prelims_relevant,
-        mains_relevant: form.mains_relevant,
-        essay_relevant: form.essay_relevant,
-        interview_relevant: form.interview_relevant,
+
+        prelims_relevant:
+          form.prelims_relevant,
+
+        mains_relevant:
+          form.mains_relevant,
+
+        essay_relevant:
+          form.essay_relevant,
+
+        interview_relevant:
+          form.interview_relevant,
+
         monthly_selected:
-          form.monthly_selected || form.yearly_selected,
-        yearly_selected: form.yearly_selected,
+          form.monthly_selected ||
+          form.yearly_selected,
+
+        yearly_selected:
+          form.yearly_selected,
+
         reading_minutes: Math.max(
           1,
-          Number(form.reading_minutes) || 10
+          Math.round(
+            Number(form.reading_minutes) || 10
+          )
         ),
-        quality_checklist: form.quality_checklist,
+
+        quality_checklist:
+          form.quality_checklist,
+
         review_notes: form.review_notes,
         correction_notes: form.correction_notes,
+
         status
       };
 
@@ -725,12 +854,18 @@ export function EditorialManager() {
           ? 'Editorial published successfully.'
           : 'Editorial saved successfully.'
       );
+
     } catch (reason) {
       setError(messageOf(reason));
+
     } finally {
       setBusy(false);
     }
   }
+
+  // ==============================================
+  // SOURCE MANAGEMENT
+  // ==============================================
 
   async function saveSource() {
     if (!supabase || !form.id) {
@@ -755,16 +890,26 @@ export function EditorialManager() {
 
     setBusy(true);
     setError('');
+    setMessage('');
 
     try {
       const payload = {
         editorial_id: form.id,
-        source_name: source.source_name.trim(),
-        original_headline: source.original_headline,
+
+        source_name:
+          source.source_name.trim(),
+
+        original_headline:
+          source.original_headline,
+
         author: source.author,
-        source_url: source.source_url.trim(),
+
+        source_url:
+          source.source_url.trim(),
+
         publication_date:
           source.publication_date || null,
+
         source_type: source.source_type,
         is_primary: source.is_primary,
         verified: source.verified
@@ -785,10 +930,13 @@ export function EditorialManager() {
       if (saveError) throw saveError;
 
       await loadRelations(form.id);
+
       setSource(emptySource());
       setMessage('Source saved successfully.');
+
     } catch (reason) {
       setError(messageOf(reason));
+
     } finally {
       setBusy(false);
     }
@@ -808,6 +956,7 @@ export function EditorialManager() {
 
     setBusy(true);
     setError('');
+    setMessage('');
 
     try {
       const { error: deleteError } =
@@ -820,13 +969,21 @@ export function EditorialManager() {
       if (deleteError) throw deleteError;
 
       await loadRelations(form.id);
+
       setSource(emptySource());
+      setMessage('Source removed.');
+
     } catch (reason) {
       setError(messageOf(reason));
+
     } finally {
       setBusy(false);
     }
   }
+
+  // ==============================================
+  // PRELIMS AND MAINS QUESTION MANAGEMENT
+  // ==============================================
 
   async function findQuestions() {
     if (!supabase) return;
@@ -838,6 +995,7 @@ export function EditorialManager() {
 
     setBusy(true);
     setError('');
+    setMessage('');
     setQuestionResults([]);
 
     try {
@@ -866,8 +1024,10 @@ export function EditorialManager() {
       if (!data?.length) {
         setMessage('No matching published questions.');
       }
+
     } catch (reason) {
       setError(messageOf(reason));
+
     } finally {
       setBusy(false);
     }
@@ -880,12 +1040,15 @@ export function EditorialManager() {
     }
 
     if (form.status === 'published') {
-      setError('Save as draft before changing question links.');
+      setError(
+        'Save as draft before changing question links.'
+      );
       return;
     }
 
     setBusy(true);
     setError('');
+    setMessage('');
 
     try {
       const table =
@@ -903,9 +1066,12 @@ export function EditorialManager() {
       if (linkError) throw linkError;
 
       await loadRelations(form.id);
+
       setMessage('Question linked successfully.');
+
     } catch (reason) {
       setError(messageOf(reason));
+
     } finally {
       setBusy(false);
     }
@@ -918,7 +1084,9 @@ export function EditorialManager() {
     if (!supabase || !form.id) return;
 
     if (form.status === 'published') {
-      setError('Save as draft before removing question links.');
+      setError(
+        'Save as draft before removing question links.'
+      );
       return;
     }
 
@@ -928,6 +1096,7 @@ export function EditorialManager() {
 
     setBusy(true);
     setError('');
+    setMessage('');
 
     try {
       const table =
@@ -945,8 +1114,12 @@ export function EditorialManager() {
       if (deleteError) throw deleteError;
 
       await loadRelations(form.id);
+
+      setMessage('Question link removed.');
+
     } catch (reason) {
       setError(messageOf(reason));
+
     } finally {
       setBusy(false);
     }
@@ -987,8 +1160,19 @@ export function EditorialManager() {
     group => group.title === tab
   );
 
+  // ==============================================
+  // USER INTERFACE
+  // ==============================================
+
   return (
-    <div className="editorial-manager">
+    <div
+      className="editorial-manager"
+      style={{
+        width: '100%',
+        minWidth: 0,
+        boxSizing: 'border-box'
+      }}
+    >
       <div style={panelStyle}>
         <span className="eyebrow">
           UPSC STUDY HUB
@@ -1002,9 +1186,18 @@ export function EditorialManager() {
           and revision.
         </p>
 
-        <div className="tag-row">
+        <div
+          className="tag-row"
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 8
+          }}
+        >
           <span className="tag">
-            {form.id ? 'Editing Editorial' : 'New Editorial'}
+            {form.id
+              ? 'Editing Editorial'
+              : 'New Editorial'}
           </span>
 
           <span className="tag">
@@ -1025,6 +1218,8 @@ export function EditorialManager() {
         </div>
       </div>
 
+      {/* EDITORIAL NAVIGATION */}
+
       <div
         style={{
           display: 'flex',
@@ -1044,6 +1239,10 @@ export function EditorialManager() {
                 : 'secondary-btn'
             }
             onClick={() => setTab(item)}
+            style={{
+              minHeight: 42,
+              whiteSpace: 'normal'
+            }}
           >
             {item}
           </button>
@@ -1053,7 +1252,13 @@ export function EditorialManager() {
       {error && (
         <p
           role="alert"
-          style={{ color: '#fca5a5' }}
+          style={{
+            color: '#fca5a5',
+            padding: 12,
+            borderRadius: 8,
+            background: 'rgba(239,68,68,.08)',
+            border: '1px solid rgba(239,68,68,.25)'
+          }}
         >
           {error}
         </p>
@@ -1062,7 +1267,13 @@ export function EditorialManager() {
       {message && (
         <p
           role="status"
-          style={{ color: '#6ee7b7' }}
+          style={{
+            color: '#6ee7b7',
+            padding: 12,
+            borderRadius: 8,
+            background: 'rgba(16,185,129,.08)',
+            border: '1px solid rgba(16,185,129,.25)'
+          }}
         >
           {message}
         </p>
@@ -1074,11 +1285,18 @@ export function EditorialManager() {
           border: 0,
           padding: 0,
           margin: 0,
-          minWidth: 0
+          minWidth: 0,
+          width: '100%'
         }}
       >
+
+        {/* ======================================
+            BASIC DETAILS
+            ====================================== */}
+
         {tab === 'Basic Details' && (
           <section style={panelStyle}>
+
             <h3>Basic Editorial Details</h3>
 
             <Field
@@ -1092,16 +1310,26 @@ export function EditorialManager() {
             <Field
               label="Simplified Editorial Title"
               value={form.title}
-              onChange={v => change('title', v)}
+              onChange={v =>
+                change('title', v)
+              }
             />
 
             <Field
               label="Unique Topic Key"
               value={form.topic_key}
-              onChange={v => change('topic_key', v)}
+              onChange={v =>
+                change('topic_key', v)
+              }
             />
 
-            <small>
+            <small
+              style={{
+                display: 'block',
+                marginBottom: 16,
+                color: '#94a3b8'
+              }}
+            >
               Use a consistent key such as
               india-energy-transition.
             </small>
@@ -1119,47 +1347,73 @@ export function EditorialManager() {
               label="Language"
               value={form.language}
               options={['en', 'hi']}
-              onChange={v => change('language', v)}
+              onChange={v =>
+                change('language', v)
+              }
             />
 
             <SelectField
               label="Subject"
               value={form.subject}
               options={subjects}
-              onChange={v => change('subject', v)}
+              onChange={v =>
+                change('subject', v)
+              }
             />
 
             <Field
               label="Topic"
               value={form.topic || ''}
-              onChange={v => change('topic', v)}
+              onChange={v =>
+                change('topic', v)
+              }
             />
 
             <Field
               label="Subtopic"
               value={form.subtopic || ''}
-              onChange={v => change('subtopic', v)}
+              onChange={v =>
+                change('subtopic', v)
+              }
             />
 
-            <h4>GS Paper Relevance</h4>
+            {/* CORRECTED GS PAPER ALIGNMENT */}
 
-            {papers.map(paper => (
-              <CheckField
-                key={paper}
-                label={paper}
-                checked={form.gs_papers.includes(paper)}
-                onChange={checked =>
-                  change(
-                    'gs_papers',
-                    checked
-                      ? [...form.gs_papers, paper]
-                      : form.gs_papers.filter(
-                          item => item !== paper
-                        )
-                  )
-                }
-              />
-            ))}
+            <h4
+              style={{
+                marginTop: 20,
+                marginBottom: 10
+              }}
+            >
+              GS Paper Relevance
+            </h4>
+
+            <div style={checkboxGroupStyle}>
+              {papers.map(paper => (
+                <CheckField
+                  key={paper}
+                  label={paper}
+                  checked={
+                    form.gs_papers.includes(paper)
+                  }
+                  onChange={checked =>
+                    setForm(previous => ({
+                      ...previous,
+                      gs_papers: checked
+                        ? Array.from(
+                            new Set([
+                              ...previous.gs_papers,
+                              paper
+                            ])
+                          )
+                        : previous.gs_papers.filter(
+                            item => item !== paper
+                          )
+                    }))
+                  }
+                />
+              ))}
+            </div>
 
             <Field
               label="UPSC Syllabus Linkage"
@@ -1196,37 +1450,72 @@ export function EditorialManager() {
               }
             />
 
-            {[
-              ['prelims_relevant', 'Prelims Relevant'],
-              ['mains_relevant', 'Mains Relevant'],
-              ['essay_relevant', 'Essay Relevant'],
-              ['interview_relevant', 'Interview Relevant']
-            ].map(([key, label]) => (
-              <CheckField
-                key={key}
-                label={label}
-                checked={Boolean(form[key])}
-                onChange={v => change(key, v)}
-              />
-            ))}
+            {/* CORRECTED EXAM RELEVANCE ALIGNMENT */}
+
+            <h4>Exam Relevance</h4>
+
+            <div style={checkboxGroupStyle}>
+              {[
+                [
+                  'prelims_relevant',
+                  'Prelims Relevant'
+                ],
+                [
+                  'mains_relevant',
+                  'Mains Relevant'
+                ],
+                [
+                  'essay_relevant',
+                  'Essay Relevant'
+                ],
+                [
+                  'interview_relevant',
+                  'Interview Relevant'
+                ]
+              ].map(([key, label]) => (
+                <CheckField
+                  key={key}
+                  label={label}
+                  checked={Boolean(form[key])}
+                  onChange={v =>
+                    change(key, v)
+                  }
+                />
+              ))}
+            </div>
+
           </section>
         )}
+
+        {/* ======================================
+            ANALYSIS AND VALUE ADDITION
+            ====================================== */}
 
         {activeGroup && (
           <section style={panelStyle}>
+
             <h3>{activeGroup.title}</h3>
 
-            {activeGroup.fields.map(([key, label]) => (
-              <Field
-                key={key}
-                label={label}
-                multiline
-                value={String(form[key] || '')}
-                onChange={v => change(key, v)}
-              />
-            ))}
+            {activeGroup.fields.map(
+              ([key, label]) => (
+                <Field
+                  key={key}
+                  label={label}
+                  multiline
+                  value={String(form[key] || '')}
+                  onChange={v =>
+                    change(key, v)
+                  }
+                />
+              )
+            )}
+
           </section>
         )}
+
+        {/* ======================================
+            SOURCES AND PRACTICE
+            ====================================== */}
 
         {tab === 'Sources & Practice' && (
           <>
@@ -1238,6 +1527,7 @@ export function EditorialManager() {
             )}
 
             <section style={panelStyle}>
+
               <h3>Editorial Source References</h3>
 
               <Field
@@ -1291,38 +1581,52 @@ export function EditorialManager() {
                 }
               />
 
-              <CheckField
-                label="Primary Source"
-                checked={source.is_primary}
-                onChange={v =>
-                  changeSource('is_primary', v)
-                }
-              />
+              <div style={checkboxGroupStyle}>
 
-              <CheckField
-                label="Source Verified"
-                checked={source.verified}
-                onChange={v =>
-                  changeSource('verified', v)
-                }
-              />
+                <CheckField
+                  label="Primary Source"
+                  checked={source.is_primary}
+                  onChange={v =>
+                    changeSource('is_primary', v)
+                  }
+                />
 
-              <button
-                type="button"
-                className="primary-btn"
-                disabled={!form.id}
-                onClick={() => void saveSource()}
-              >
-                {source.id ? 'Update Source' : 'Add Source'}
-              </button>
+                <CheckField
+                  label="Source Verified"
+                  checked={source.verified}
+                  onChange={v =>
+                    changeSource('verified', v)
+                  }
+                />
 
-              <button
-                type="button"
-                className="secondary-btn"
-                onClick={() => setSource(emptySource())}
-              >
-                Clear Source
-              </button>
+              </div>
+
+              <div style={buttonGroupStyle}>
+
+                <button
+                  type="button"
+                  className="primary-btn"
+                  disabled={!form.id}
+                  onClick={() =>
+                    void saveSource()
+                  }
+                >
+                  {source.id
+                    ? 'Update Source'
+                    : 'Add Source'}
+                </button>
+
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={() =>
+                    setSource(emptySource())
+                  }
+                >
+                  Clear Source
+                </button>
+
+              </div>
 
               {sources.map(item => (
                 <div
@@ -1332,48 +1636,69 @@ export function EditorialManager() {
                     marginTop: 12
                   }}
                 >
-                  <strong>{item.source_name}</strong>
+                  <strong>
+                    {item.source_name}
+                  </strong>
 
-                  <p>{item.original_headline}</p>
+                  <p>
+                    {item.original_headline}
+                  </p>
 
                   <p>
                     {item.verified
                       ? 'Verified'
                       : 'Not verified'}
+
                     {item.is_primary
                       ? ' · Primary source'
                       : ''}
                   </p>
 
-                  <p style={{ overflowWrap: 'anywhere' }}>
+                  <p
+                    style={{
+                      overflowWrap: 'anywhere'
+                    }}
+                  >
                     {item.source_url}
                   </p>
 
-                  <button
-                    type="button"
-                    className="secondary-btn"
-                    onClick={() => setSource(item)}
-                  >
-                    Edit
-                  </button>
+                  <div style={buttonGroupStyle}>
 
-                  <button
-                    type="button"
-                    className="secondary-btn"
-                    onClick={() => {
-                      if (item.id) {
-                        void removeSource(item.id);
+                    <button
+                      type="button"
+                      className="secondary-btn"
+                      onClick={() =>
+                        setSource(item)
                       }
-                    }}
-                  >
-                    Remove
-                  </button>
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      className="secondary-btn"
+                      onClick={() => {
+                        if (item.id) {
+                          void removeSource(item.id);
+                        }
+                      }}
+                    >
+                      Remove
+                    </button>
+
+                  </div>
                 </div>
               ))}
+
             </section>
 
+            {/* QUESTION LINKAGE */}
+
             <section style={panelStyle}>
-              <h3>UPSC Practice Question Linkage</h3>
+
+              <h3>
+                UPSC Practice Question Linkage
+              </h3>
 
               <p>
                 Search existing published questions
@@ -1390,6 +1715,7 @@ export function EditorialManager() {
                       ? 'mains'
                       : 'prelims'
                   );
+
                   setQuestionResults([]);
                 }}
               />
@@ -1397,7 +1723,10 @@ export function EditorialManager() {
               <SelectField
                 label="Question Category"
                 value={questionRole}
-                options={['practice', 'related_pyq']}
+                options={[
+                  'practice',
+                  'related_pyq'
+                ]}
                 onChange={setQuestionRole}
               />
 
@@ -1413,7 +1742,9 @@ export function EditorialManager() {
               <button
                 type="button"
                 className="primary-btn"
-                onClick={() => void findQuestions()}
+                onClick={() =>
+                  void findQuestions()
+                }
               >
                 Search Questions
               </button>
@@ -1429,32 +1760,42 @@ export function EditorialManager() {
                   <div
                     style={{
                       whiteSpace: 'pre-wrap',
-                      overflowWrap: 'anywhere'
+                      overflowWrap: 'anywhere',
+                      lineHeight: 1.7
                     }}
                   >
-                    <MathText text={question.question} />
+                    <MathText
+                      text={question.question}
+                    />
                   </div>
 
-                  <button
-                    type="button"
-                    className="secondary-btn"
-                    disabled={
-                      !form.id ||
-                      (
-                        questionKind === 'prelims'
-                          ? prelimsLinks
-                          : mainsLinks
-                      ).some(
-                        link =>
-                          link.question_id === question.id
-                      )
-                    }
-                    onClick={() =>
-                      void linkQuestion(question.id)
-                    }
-                  >
-                    Link Question
-                  </button>
+                  <div style={buttonGroupStyle}>
+
+                    <button
+                      type="button"
+                      className="secondary-btn"
+                      disabled={
+                        !form.id ||
+                        (
+                          questionKind === 'prelims'
+                            ? prelimsLinks
+                            : mainsLinks
+                        ).some(
+                          link =>
+                            link.question_id ===
+                            question.id
+                        )
+                      }
+                      onClick={() =>
+                        void linkQuestion(
+                          question.id
+                        )
+                      }
+                    >
+                      Link Question
+                    </button>
+
+                  </div>
                 </div>
               ))}
 
@@ -1464,22 +1805,36 @@ export function EditorialManager() {
               </h4>
 
               {prelimsLinks.map(link => (
-                <div key={link.id} style={panelStyle}>
+                <div
+                  key={link.id}
+                  style={panelStyle}
+                >
                   <p>{link.question_role}</p>
-                  <small>{link.question_id}</small>
 
-                  <button
-                    type="button"
-                    className="secondary-btn"
-                    onClick={() =>
-                      void unlinkQuestion(
-                        'prelims',
-                        link.id
-                      )
-                    }
+                  <small
+                    style={{
+                      overflowWrap: 'anywhere'
+                    }}
                   >
-                    Remove Link
-                  </button>
+                    {link.question_id}
+                  </small>
+
+                  <div style={buttonGroupStyle}>
+
+                    <button
+                      type="button"
+                      className="secondary-btn"
+                      onClick={() =>
+                        void unlinkQuestion(
+                          'prelims',
+                          link.id
+                        )
+                      }
+                    >
+                      Remove Link
+                    </button>
+
+                  </div>
                 </div>
               ))}
 
@@ -1489,30 +1844,50 @@ export function EditorialManager() {
               </h4>
 
               {mainsLinks.map(link => (
-                <div key={link.id} style={panelStyle}>
+                <div
+                  key={link.id}
+                  style={panelStyle}
+                >
                   <p>{link.question_role}</p>
-                  <small>{link.question_id}</small>
 
-                  <button
-                    type="button"
-                    className="secondary-btn"
-                    onClick={() =>
-                      void unlinkQuestion(
-                        'mains',
-                        link.id
-                      )
-                    }
+                  <small
+                    style={{
+                      overflowWrap: 'anywhere'
+                    }}
                   >
-                    Remove Link
-                  </button>
+                    {link.question_id}
+                  </small>
+
+                  <div style={buttonGroupStyle}>
+
+                    <button
+                      type="button"
+                      className="secondary-btn"
+                      onClick={() =>
+                        void unlinkQuestion(
+                          'mains',
+                          link.id
+                        )
+                      }
+                    >
+                      Remove Link
+                    </button>
+
+                  </div>
                 </div>
               ))}
+
             </section>
           </>
         )}
 
+        {/* ======================================
+            REVIEW AND PUBLISH
+            ====================================== */}
+
         {tab === 'Review & Publish' && (
           <section style={panelStyle}>
+
             <h3>Editorial Quality Control</h3>
 
             <p>
@@ -1523,58 +1898,95 @@ export function EditorialManager() {
             <progress
               value={completedChecks}
               max={checks.length}
-              style={{ width: '100%' }}
+              style={{
+                width: '100%',
+                accentColor: '#14b8a6',
+                marginBottom: 16
+              }}
             />
 
-            {checks.map(check => (
-              <CheckField
-                key={check}
-                label={check}
-                checked={
-                  Boolean(form.quality_checklist[check])
-                }
-                onChange={v =>
-                  change('quality_checklist', {
-                    ...form.quality_checklist,
-                    [check]: v
-                  })
-                }
-              />
-            ))}
+            {/* CORRECTED QUALITY CHECKLIST */}
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns:
+                  'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
+                gap: 10,
+                marginTop: 10,
+                marginBottom: 24
+              }}
+            >
+              {checks.map(check => (
+                <CheckField
+                  key={check}
+                  label={check}
+                  fullWidth
+                  checked={
+                    Boolean(
+                      form.quality_checklist[check]
+                    )
+                  }
+                  onChange={v =>
+                    setForm(previous => ({
+                      ...previous,
+                      quality_checklist: {
+                        ...previous.quality_checklist,
+                        [check]: v
+                      }
+                    }))
+                  }
+                />
+              ))}
+            </div>
 
             <h4>Revision Selection</h4>
 
-            <CheckField
-              label="Include in Monthly Revision"
-              checked={form.monthly_selected}
-              onChange={v =>
-                setForm(previous => ({
-                  ...previous,
-                  monthly_selected: v,
-                  yearly_selected:
-                    v ? previous.yearly_selected : false
-                }))
-              }
-            />
+            <div
+              style={{
+                display: 'grid',
+                gap: 10,
+                marginBottom: 20
+              }}
+            >
+              <CheckField
+                label="Include in Monthly Revision"
+                fullWidth
+                checked={form.monthly_selected}
+                onChange={v =>
+                  setForm(previous => ({
+                    ...previous,
+                    monthly_selected: v,
+                    yearly_selected:
+                      v
+                        ? previous.yearly_selected
+                        : false
+                  }))
+                }
+              />
 
-            <CheckField
-              label="Include in Yearly Revision"
-              checked={form.yearly_selected}
-              onChange={v =>
-                setForm(previous => ({
-                  ...previous,
-                  yearly_selected: v,
-                  monthly_selected:
-                    v || previous.monthly_selected
-                }))
-              }
-            />
+              <CheckField
+                label="Include in Yearly Revision"
+                fullWidth
+                checked={form.yearly_selected}
+                onChange={v =>
+                  setForm(previous => ({
+                    ...previous,
+                    yearly_selected: v,
+                    monthly_selected:
+                      v || previous.monthly_selected
+                  }))
+                }
+              />
+            </div>
 
             <Field
               label="Internal Review Notes"
               multiline
               value={form.review_notes || ''}
-              onChange={v => change('review_notes', v)}
+              onChange={v =>
+                change('review_notes', v)
+              }
             />
 
             <Field
@@ -1586,44 +1998,57 @@ export function EditorialManager() {
               }
             />
 
-            <button
-              type="button"
-              className="primary-btn"
-              onClick={() => void save('published')}
-            >
-              Save & Publish
-            </button>
+            <div style={buttonGroupStyle}>
 
-            <button
-              type="button"
-              className="secondary-btn"
-              onClick={() => void save('review')}
-            >
-              Submit for Review
-            </button>
+              <button
+                type="button"
+                className="primary-btn"
+                onClick={() =>
+                  void save('published')
+                }
+              >
+                Save & Publish
+              </button>
 
-            {form.id && (
               <button
                 type="button"
                 className="secondary-btn"
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      'Archive this editorial?'
-                    )
-                  ) {
-                    void save('archived');
-                  }
-                }}
+                onClick={() =>
+                  void save('review')
+                }
               >
-                Archive Editorial
+                Submit for Review
               </button>
-            )}
+
+              {form.id && (
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        'Archive this editorial?'
+                      )
+                    ) {
+                      void save('archived');
+                    }
+                  }}
+                >
+                  Archive Editorial
+                </button>
+              )}
+
+            </div>
           </section>
         )}
 
+        {/* ======================================
+            EDITORIAL LIBRARY
+            ====================================== */}
+
         {tab === 'Editorial Library' && (
           <section style={panelStyle}>
+
             <h3>Editorial Library</h3>
 
             <Field
@@ -1648,14 +2073,17 @@ export function EditorialManager() {
             <button
               type="button"
               className="secondary-btn"
-              onClick={() => void loadLibrary()}
+              onClick={() =>
+                void loadLibrary()
+              }
             >
               Refresh Library
             </button>
 
             <p>
               Showing {filteredLibrary.length}
-              {' '}of {library.length} loaded editorials.
+              {' '}of {library.length}
+              {' '}loaded editorials.
             </p>
 
             {filteredLibrary.map(item => (
@@ -1676,22 +2104,33 @@ export function EditorialManager() {
                 <button
                   type="button"
                   className="primary-btn"
-                  onClick={() => void edit(item)}
+                  onClick={() =>
+                    void edit(item)
+                  }
                 >
                   Edit Editorial
                 </button>
+
               </article>
             ))}
+
           </section>
         )}
+
+        {/* ======================================
+            LIVE STUDENT PREVIEW
+            ====================================== */}
 
         {tab !== 'Editorial Library' && (
           <>
             <div style={panelStyle}>
+
               <button
                 type="button"
                 className="secondary-btn"
-                onClick={() => setPreview(!preview)}
+                onClick={() =>
+                  setPreview(!preview)
+                }
               >
                 {preview
                   ? 'Hide Student Preview'
@@ -1699,7 +2138,13 @@ export function EditorialManager() {
               </button>
 
               {preview && (
-                <article style={{ marginTop: 20 }}>
+                <article
+                  style={{
+                    marginTop: 20,
+                    lineHeight: 1.7,
+                    overflowWrap: 'anywhere'
+                  }}
+                >
                   <small>
                     {form.publication_date}
                     {' · '}{form.subject}
@@ -1720,33 +2165,42 @@ export function EditorialManager() {
 
                   {groups.map(group => (
                     <div key={group.title}>
-                      {group.fields.map(([key, label]) => {
-                        const content =
-                          String(form[key] || '').trim();
 
-                        if (!content) return null;
+                      {group.fields.map(
+                        ([key, label]) => {
 
-                        return (
-                          <section
-                            key={key}
-                            style={{
-                              marginTop: 20,
-                              lineHeight: 1.7,
-                              overflowWrap: 'anywhere'
-                            }}
-                          >
-                            <h3>{label}</h3>
+                          const content =
+                            String(
+                              form[key] || ''
+                            ).trim();
 
-                            <div
+                          if (!content) return null;
+
+                          return (
+                            <section
+                              key={key}
                               style={{
-                                whiteSpace: 'pre-wrap'
+                                marginTop: 20,
+                                lineHeight: 1.7,
+                                overflowWrap: 'anywhere'
                               }}
                             >
-                              <MathText text={content} />
-                            </div>
-                          </section>
-                        );
-                      })}
+                              <h3>{label}</h3>
+
+                              <div
+                                style={{
+                                  whiteSpace: 'pre-wrap'
+                                }}
+                              >
+                                <MathText
+                                  text={content}
+                                />
+                              </div>
+                            </section>
+                          );
+                        }
+                      )}
+
                     </div>
                   ))}
 
@@ -1767,24 +2221,33 @@ export function EditorialManager() {
                     {' · '}
                     Mains: {mainsLinks.length}
                   </p>
+
                 </article>
               )}
+
             </div>
+
+            {/* ==================================
+                SAVE AND ACTION BUTTONS
+                ================================== */}
 
             <div
               style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: 10,
-                marginTop: 16
+                ...buttonGroupStyle,
+                marginTop: 16,
+                marginBottom: 24
               }}
             >
               <button
                 type="button"
                 className="primary-btn"
-                onClick={() => void save('draft')}
+                onClick={() =>
+                  void save('draft')
+                }
               >
-                {busy ? 'Saving...' : 'Save Draft'}
+                {busy
+                  ? 'Saving...'
+                  : 'Save Draft'}
               </button>
 
               <button
@@ -1812,9 +2275,11 @@ export function EditorialManager() {
               >
                 New Editorial
               </button>
+
             </div>
           </>
         )}
+
       </fieldset>
     </div>
   );
