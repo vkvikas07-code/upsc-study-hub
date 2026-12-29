@@ -12,6 +12,9 @@ import {
   dedupeMainsQuestions
 } from '../lib/mainsQuestionDuplicate';
 
+import { MathText } from './MathText';
+
+
 
 type PaperType =
   | 'essay'
@@ -2726,7 +2729,7 @@ export function MainsPyqArchive({
                             1.6
                         }}
                       >
-                        {item.question}
+                       <MathText text={item.question} />
                       </p>
 
 
