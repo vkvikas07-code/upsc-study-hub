@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { normalizeMainsQuestionText } from '../lib/mainsQuestionDuplicate';
@@ -490,6 +491,39 @@ export function MainsQuestionManager() {
           <textarea rows={5} value={form.framework} onChange={(event: ValueChangeEvent) => set('framework', event.target.value)}
             placeholder="Introduction → Main Body → Conclusion" />
         </label>
+
+        <details
+          open
+          style={{
+            marginBottom: 18,
+            padding: 14,
+            borderRadius: 12,
+            border: '1px solid rgba(148,163,184,0.25)'
+          }}
+        >
+          <summary
+            style={{
+              cursor: 'pointer',
+              fontWeight: 700,
+              padding: 8
+            }}
+          >
+            Live Student Preview — click to show or hide
+          </summary>
+
+          <MainsStudentPreview
+            question={form.question}
+            syllabus={form.syllabus}
+            directive={form.directive}
+            marks={form.marks}
+            wordLimit={form.wordLimit}
+            framework={form.framework}
+            keyPoints={form.keyPoints}
+            introduction={form.introduction}
+            conclusion={form.conclusion}
+          />
+        </details>
+
         <label>Key Points
           <textarea rows={4} value={form.keyPoints} onChange={(event: ValueChangeEvent) => set('keyPoints', event.target.value)} />
         </label>
@@ -499,18 +533,6 @@ export function MainsQuestionManager() {
         <label>Conclusion Hint
           <textarea rows={3} value={form.conclusion} onChange={(event: ValueChangeEvent) => set('conclusion', event.target.value)} />
         </label>
-        
-<MainsStudentPreview
-  question={form.question}
-  syllabus={form.syllabus}
-  directive={form.directive}
-  marks={form.marks}
-  wordLimit={form.wordLimit}
-  framework={form.framework}
-  keyPoints={form.keyPoints}
-  introduction={form.introduction}
-  conclusion={form.conclusion}
-/>
 
         <section className="panel" style={{ marginBottom: 18 }}>
           <span className="eyebrow">VISUAL ANSWER FRAMEWORK</span>
