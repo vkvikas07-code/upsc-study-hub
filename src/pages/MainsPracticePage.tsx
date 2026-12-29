@@ -1,5 +1,11 @@
 
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties
+} from 'react';
+
 import { MathText } from '../components/MathText';
 import { TopBar } from '../components/TopBar';
 import { MainsPyqArchive } from '../components/MainsPyqArchive';
@@ -10,9 +16,23 @@ import { MyMainsEvaluations } from '../components/MyMainsEvaluations';
 import { dedupeMainsQuestions } from '../lib/mainsQuestionDuplicate';
 import { supabase } from '../lib/supabase';
 
-type Section = 'gs' | 'essay' | 'optional' | 'language' | 'other';
-type Source = 'all' | 'cse' | 'other_upsc' | 'state_psc';
-type Tab = 'practice' | 'pyq' | 'evaluations';
+type Section =
+  | 'gs'
+  | 'essay'
+  | 'optional'
+  | 'language'
+  | 'other';
+
+type Source =
+  | 'all'
+  | 'cse'
+  | 'other_upsc'
+  | 'state_psc';
+
+type Tab =
+  | 'practice'
+  | 'pyq'
+  | 'evaluations';
 
 type Item = MainsWorkspaceQuestion & {
   question_type: 'practice' | 'pyq';
@@ -52,22 +72,196 @@ const fieldStyle: CSSProperties = {
   marginBottom: 12
 };
 
+function nullableString(
+  value: unknown
+): string | null {
+  return value == null
+    ? null
+    : String(value);
+}
+
+function nullableNumber(
+  value: unknown
+): number | null {
+  if (value == null || value === '') {
+    return null;
+  }
+
+  const number = Number(value);
+
+  return Number.isFinite(number)
+    ? number
+    : null;
+}
+
+function normalizeSection(
+  value: unknown
+): Section {
+  switch (value) {
+    case 'gs':
+    case 'essay':
+    case 'optional':
+    case 'language':
+    case 'other':
+      return value;
+
+    default:
+      return 'gs';
+  }
+}
+
+function stringArray(
+  value: unknown
+): string[] {
+  return Array.isArray(value)
+    ? value.map(String)
+    : [];
+}
+
+function errorMessage(
+  error: unknown
+): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  if (
+    error &&
+    typeof error === 'object' &&
+    'message' in error
+  ) {
+    return String(error.message);
+  }
+
+  return String(
+    error || 'Something went wrong.'
+  );
+}
+
+function normalizeQuestion(
+  row: Record<string, unknown>
+): Item {
+  const original = normalizeSection(
+    row.section_type
+  );
+
+  const special =
+    original === 'language' ||
+    original === 'other';
+
+  return {
+    id: String(row.id || ''),
+    question: String(row.question || ''),
+
+    question_type:
+      row.question_type === 'pyq'
+        ? 'pyq'
+        : 'practice',
+
+    original_section: original,
+
+    section_type:
+      special ? 'optional' : original,
+
+    gs_paper:
+      nullableString(row.gs_paper),
+
+    optional_subject: special
+      ? String(
+          row.optional_subject ||
+          row.paper_name ||
+          row.subject ||
+          'Specialised Paper'
+        )
+      : nullableString(
+          row.optional_subject
+        ),
+
+    optional_paper:
+      nullableString(row.optional_paper),
+
+    subject:
+      String(row.subject || ''),
+
+    topic:
+      nullableString(row.topic),
+
+    syllabus_link:
+      nullableString(row.syllabus_link),
+
+    directive:
+      nullableString(row.directive),
+
+    marks:
+      nullableNumber(row.marks),
+
+    word_limit:
+      nullableNumber(row.word_limit),
+
+    pyq_year:
+      nullableNumber(row.pyq_year),
+
+    exam_authority:
+      nullableString(row.exam_authority),
+
+    exam_name:
+      nullableString(row.exam_name),
+
+    state_name:
+      nullableString(row.state_name),
+
+    paper_name:
+      nullableString(row.paper_name),
+
+    source:
+      nullableString(row.source),
+
+    source_url:
+      nullableString(row.source_url),
+
+    gs_relevance_papers:
+      stringArray(row.gs_relevance_papers),
+
+    tags:
+      stringArray(row.tags),
+
+    difficulty:
+      String(row.difficulty || 'medium'),
+
+    created_at:
+      String(row.created_at || ''),
+
+    // Model answers are not loaded
+    // with the student question bank.
+    // Protected solutions are retrieved
+    // after successful answer submission.
+
+    answer_framework: null,
+    key_points: null,
+    introduction_hint: null,
+    conclusion_hint: null,
+    framework_image_paths: []
+  };
+}
+
 function choices(
-  values: Array<string | number | null | undefined>
+  values: Array<
+    string | number | null | undefined
+  >
 ): Choice[] {
   return [
     ...new Set(
       values.filter(
-        (v): v is string | number =>
-          v !== null &&
-          v !== undefined &&
-          String(v).trim() !== ''
+        (value): value is string | number =>
+          value !== null &&
+          value !== undefined &&
+          String(value).trim() !== ''
       )
     )
   ]
-    .map(v => ({
-      value: String(v),
-      label: String(v)
+    .map(value => ({
+      value: String(value),
+      label: String(value)
     }))
     .sort((a, b) =>
       a.label.localeCompare(
@@ -91,11 +285,15 @@ function allOption(
 function sourceOf(
   item: Item
 ): Exclude<Source, 'all'> {
-  const authority = (item.exam_authority || '')
+  const authority = (
+    item.exam_authority || ''
+  )
     .trim()
     .toUpperCase();
 
-  const exam = (item.exam_name || '')
+  const exam = (
+    item.exam_name || ''
+  )
     .trim()
     .toLowerCase();
 
@@ -117,12 +315,18 @@ function sourceOf(
   return 'other_upsc';
 }
 
-function paperOf(item: Item): string {
-  if (item.original_section === 'essay') {
+function paperOf(
+  item: Item
+): string {
+  if (
+    item.original_section === 'essay'
+  ) {
     return 'Essay';
   }
 
-  if (item.original_section === 'optional') {
+  if (
+    item.original_section === 'optional'
+  ) {
     return [
       item.optional_subject,
       item.optional_paper
@@ -152,10 +356,13 @@ function SelectField({
   return (
     <label style={fieldStyle}>
       {label}
+
       <select
         style={inputStyle}
         value={value}
-        onChange={e => onChange(e.target.value)}
+        onChange={event =>
+          onChange(event.target.value)
+        }
       >
         {options.map(option => (
           <option
@@ -178,32 +385,61 @@ export function MainsPracticePage() {
     useState<Item[]>([]);
 
   const [selected, setSelected] =
-    useState<MainsWorkspaceQuestion | null>(null);
+    useState<MainsWorkspaceQuestion | null>(
+      null
+    );
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [loading, setLoading] =
+    useState(true);
+
+  const [error, setError] =
+    useState('');
 
   const [scope, setScope] =
     useState<Source>('all');
 
-  const [exam, setExam] = useState('all');
-  const [state, setState] = useState('all');
-  const [paper, setPaper] = useState('all');
-  const [section, setSection] = useState('all');
-  const [kind, setKind] = useState('all');
-  const [gs, setGs] = useState('all');
-  const [optional, setOptional] = useState('all');
-  const [optionalPaper, setOptionalPaper] = useState('all');
-  const [marks, setMarks] = useState('all');
-  const [year, setYear] = useState('all');
-  const [search, setSearch] = useState('');
+  const [exam, setExam] =
+    useState('all');
+
+  const [state, setState] =
+    useState('all');
+
+  const [paper, setPaper] =
+    useState('all');
+
+  const [section, setSection] =
+    useState('all');
+
+  const [kind, setKind] =
+    useState('all');
+
+  const [gs, setGs] =
+    useState('all');
+
+  const [optional, setOptional] =
+    useState('all');
+
+  const [optionalPaper, setOptionalPaper] =
+    useState('all');
+
+  const [marks, setMarks] =
+    useState('all');
+
+  const [year, setYear] =
+    useState('all');
+
+  const [search, setSearch] =
+    useState('');
 
   const [expanded, setExpanded] =
     useState<string | null>(null);
 
   async function load() {
     if (!supabase) {
-      setError('Supabase is not configured.');
+      setError(
+        'Supabase is not configured.'
+      );
+
       setLoading(false);
       return;
     }
@@ -212,28 +448,49 @@ export function MainsPracticePage() {
     setError('');
 
     try {
-      const raw: Array<Record<string, unknown>> = [];
+      const raw: Array<
+        Record<string, unknown>
+      > = [];
 
       for (
         let offset = 0;
         ;
         offset += PAGE_SIZE
       ) {
-        // Fetch question details only.
-        // Model answers are read after submission.
+        // Student-safe query.
+        // Do not select protected
+        // model-answer columns here.
+
         const {
           data,
           error: queryError
         } = await supabase
           .from('mains_questions')
           .select(`
-            id,question,question_type,section_type,
-            exam_authority,exam_name,state_name,
-            paper_name,gs_paper,optional_subject,
-            optional_paper,gs_relevance_papers,
-            subject,topic,syllabus_link,directive,
-            marks,word_limit,pyq_year,source,source_url,
-            tags,difficulty,created_at
+            id,
+            question,
+            question_type,
+            section_type,
+            exam_authority,
+            exam_name,
+            state_name,
+            paper_name,
+            gs_paper,
+            optional_subject,
+            optional_paper,
+            gs_relevance_papers,
+            subject,
+            topic,
+            syllabus_link,
+            directive,
+            marks,
+            word_limit,
+            pyq_year,
+            source,
+            source_url,
+            tags,
+            difficulty,
+            created_at
           `)
           .eq('status', 'published')
           .in('section_type', [
@@ -254,10 +511,14 @@ export function MainsPracticePage() {
             offset + PAGE_SIZE - 1
           );
 
-        if (queryError) throw queryError;
+        if (queryError) {
+          throw queryError;
+        }
 
         const page =
-          (data || []) as Array<Record<string, unknown>>;
+          (data || []) as Array<
+            Record<string, unknown>
+          >;
 
         raw.push(...page);
 
@@ -266,88 +527,38 @@ export function MainsPracticePage() {
         }
       }
 
-      const prepared = raw.map(row => {
-        const original = String(
-          row.section_type || 'gs'
-        ) as Section;
+      // Explicitly convert every property
+      // into its required TypeScript type.
+      // No unsafe "as Item" conversion.
 
-        const special =
-          original === 'language' ||
-          original === 'other';
-
-        return {
-          ...row,
-
-          original_section: original,
-
-          section_type:
-            special ? 'optional' : original,
-
-          optional_subject: special
-            ? row.optional_subject ||
-              row.paper_name ||
-              row.subject ||
-              'Specialised Paper'
-            : row.optional_subject,
-
-          gs_relevance_papers:
-            Array.isArray(row.gs_relevance_papers)
-              ? row.gs_relevance_papers.map(String)
-              : [],
-
-          tags:
-            Array.isArray(row.tags)
-              ? row.tags.map(String)
-              : [],
-
-          exam_authority:
-            row.exam_authority || null,
-
-          exam_name:
-            row.exam_name || null,
-
-          state_name:
-            row.state_name || null,
-
-          paper_name:
-            row.paper_name || null,
-
-          difficulty:
-            row.difficulty || 'medium',
-
-          // The workspace keeps its existing type shape.
-          // These values contain no model-answer data.
-          answer_framework: null,
-          key_points: null,
-          introduction_hint: null,
-          conclusion_hint: null,
-          framework_image_paths: []
-        } as Item;
-      });
+      const prepared: Item[] =
+        raw.map(normalizeQuestion);
 
       const cse = dedupeMainsQuestions(
         prepared.filter(
-          q => sourceOf(q) === 'cse'
+          question =>
+            sourceOf(question) === 'cse'
         )
       );
 
       const other = prepared.filter(
-        q => sourceOf(q) !== 'cse'
+        question =>
+          sourceOf(question) !== 'cse'
       );
 
       setItems(
         [...cse, ...other].sort(
           (a, b) =>
-            (b.created_at || '').localeCompare(
-              a.created_at || ''
-            )
+            (b.created_at || '')
+              .localeCompare(
+                a.created_at || ''
+              )
         )
       );
+
     } catch (reason) {
       setError(
-        reason instanceof Error
-          ? reason.message
-          : String(reason)
+        errorMessage(reason)
       );
     } finally {
       setLoading(false);
@@ -361,9 +572,9 @@ export function MainsPracticePage() {
   const scoped = useMemo(
     () =>
       items.filter(
-        q =>
+        question =>
           scope === 'all' ||
-          sourceOf(q) === scope
+          sourceOf(question) === scope
       ),
     [items, scope]
   );
@@ -372,34 +583,49 @@ export function MainsPracticePage() {
     () =>
       choices(
         scoped.map(
-          q =>
-            q.exam_name ||
-            (sourceOf(q) === 'cse'
-              ? 'Civil Services Examination'
-              : null)
+          question =>
+            question.exam_name ||
+            (
+              sourceOf(question) === 'cse'
+                ? 'Civil Services Examination'
+                : null
+            )
         )
       ),
     [scoped]
   );
 
   const states = useMemo(
-    () => choices(scoped.map(q => q.state_name)),
+    () =>
+      choices(
+        scoped.map(
+          question =>
+            question.state_name
+        )
+      ),
     [scoped]
   );
 
   const narrowed = useMemo(
     () =>
-      scoped.filter(q => {
+      scoped.filter(question => {
         const name =
-          q.exam_name ||
-          (sourceOf(q) === 'cse'
-            ? 'Civil Services Examination'
-            : '');
+          question.exam_name ||
+          (
+            sourceOf(question) === 'cse'
+              ? 'Civil Services Examination'
+              : ''
+          );
 
         return (
-          (exam === 'all' || name === exam) &&
-          (state === 'all' ||
-            q.state_name === state)
+          (
+            exam === 'all' ||
+            name === exam
+          ) &&
+          (
+            state === 'all' ||
+            question.state_name === state
+          )
         );
       }),
     [scoped, exam, state]
@@ -408,7 +634,10 @@ export function MainsPracticePage() {
   const papers = useMemo(
     () =>
       choices(
-        narrowed.map(q => q.paper_name)
+        narrowed.map(
+          question =>
+            question.paper_name
+        )
       ),
     [narrowed]
   );
@@ -418,9 +647,14 @@ export function MainsPracticePage() {
       choices(
         narrowed
           .filter(
-            q => q.original_section === 'optional'
+            question =>
+              question.original_section ===
+              'optional'
           )
-          .map(q => q.optional_subject)
+          .map(
+            question =>
+              question.optional_subject
+          )
       ),
     [narrowed]
   );
@@ -430,9 +664,14 @@ export function MainsPracticePage() {
       choices(
         narrowed
           .filter(
-            q => q.original_section === 'optional'
+            question =>
+              question.original_section ===
+              'optional'
           )
-          .map(q => q.optional_paper)
+          .map(
+            question =>
+              question.optional_paper
+          )
       ),
     [narrowed]
   );
@@ -444,9 +683,15 @@ export function MainsPracticePage() {
         'GS-II',
         'GS-III',
         'GS-IV',
-        ...narrowed.map(q => q.gs_paper),
+
+        ...narrowed.map(
+          question =>
+            question.gs_paper
+        ),
+
         ...narrowed.flatMap(
-          q => q.gs_relevance_papers
+          question =>
+            question.gs_relevance_papers
         )
       ]),
     [narrowed]
@@ -455,7 +700,10 @@ export function MainsPracticePage() {
   const marksChoices = useMemo(
     () =>
       choices(
-        narrowed.map(q => q.marks)
+        narrowed.map(
+          question =>
+            question.marks
+        )
       ),
     [narrowed]
   );
@@ -463,41 +711,48 @@ export function MainsPracticePage() {
   const yearChoices = useMemo(
     () =>
       choices(
-        narrowed.map(q => q.pyq_year)
+        narrowed.map(
+          question =>
+            question.pyq_year
+        )
       ),
     [narrowed]
   );
 
   const results = useMemo(
     () =>
-      narrowed.filter(q => {
+      narrowed.filter(question => {
         if (
           paper !== 'all' &&
-          q.paper_name !== paper
+          question.paper_name !== paper
         ) {
           return false;
         }
 
         if (section === 'gs') {
           if (
-            q.original_section !== 'gs' &&
+            question.original_section !==
+              'gs' &&
             !(
-              q.original_section === 'optional' &&
-              q.gs_relevance_papers.length
+              question.original_section ===
+                'optional' &&
+              question.gs_relevance_papers
+                .length
             )
           ) {
             return false;
           }
         } else if (
           section !== 'all' &&
-          q.original_section !== section
+          question.original_section !==
+            section
         ) {
           return false;
         }
 
         if (
           kind !== 'all' &&
-          q.question_type !== kind
+          question.question_type !== kind
         ) {
           return false;
         }
@@ -506,55 +761,60 @@ export function MainsPracticePage() {
           gs !== 'all' &&
           section !== 'essay' &&
           section !== 'optional' &&
-          q.gs_paper !== gs &&
-          !q.gs_relevance_papers.includes(gs)
+          question.gs_paper !== gs &&
+          !question.gs_relevance_papers
+            .includes(gs)
         ) {
           return false;
         }
 
         if (
           optional !== 'all' &&
-          q.original_section === 'optional' &&
-          q.optional_subject !== optional
+          question.original_section ===
+            'optional' &&
+          question.optional_subject !==
+            optional
         ) {
           return false;
         }
 
         if (
           optionalPaper !== 'all' &&
-          q.original_section === 'optional' &&
-          q.optional_paper !== optionalPaper
+          question.original_section ===
+            'optional' &&
+          question.optional_paper !==
+            optionalPaper
         ) {
           return false;
         }
 
         if (
           marks !== 'all' &&
-          String(q.marks) !== marks
+          String(question.marks) !== marks
         ) {
           return false;
         }
 
         if (
           year !== 'all' &&
-          String(q.pyq_year) !== year
+          String(question.pyq_year) !== year
         ) {
           return false;
         }
 
         const haystack = [
-          q.question,
-          q.subject,
-          q.topic,
-          q.directive,
-          q.exam_authority,
-          q.exam_name,
-          q.state_name,
-          q.paper_name,
-          q.gs_paper,
-          q.optional_subject,
-          q.optional_paper,
-          ...q.tags
+          question.question,
+          question.subject,
+          question.topic,
+          question.directive,
+          question.exam_authority,
+          question.exam_name,
+          question.state_name,
+          question.paper_name,
+          question.gs_paper,
+          question.optional_subject,
+          question.optional_paper,
+          ...question.tags
         ]
           .filter(Boolean)
           .join(' ')
@@ -591,6 +851,7 @@ export function MainsPracticePage() {
     setMarks('all');
     setYear('all');
     setSearch('');
+    setExpanded(null);
   }
 
   function goTop() {
@@ -607,30 +868,79 @@ export function MainsPracticePage() {
     });
   }
 
-  // PYQ solution data is no longer fetched here.
   function answerPyq(
-    q: MainsPyqArchiveQuestion
+    question: MainsPyqArchiveQuestion
   ) {
     setSelected({
-      id: q.id,
-      question: q.question,
-      section_type: q.section_type,
-      gs_paper: q.gs_paper,
-      optional_subject: q.optional_subject,
-      optional_paper: q.optional_paper,
-      subject: q.subject,
-      topic: q.topic,
-      syllabus_link: q.syllabus_link,
-      directive: q.directive,
-      marks: q.marks,
-      word_limit: q.word_limit,
+      id: question.id,
+      question: question.question,
+
+      section_type:
+        normalizeSection(
+          question.section_type
+        ),
+
+      gs_paper:
+        nullableString(
+          question.gs_paper
+        ),
+
+      optional_subject:
+        nullableString(
+          question.optional_subject
+        ),
+
+      optional_paper:
+        nullableString(
+          question.optional_paper
+        ),
+
+      subject:
+        String(question.subject || ''),
+
+      topic:
+        nullableString(
+          question.topic
+        ),
+
+      syllabus_link:
+        nullableString(
+          question.syllabus_link
+        ),
+
+      directive:
+        nullableString(
+          question.directive
+        ),
+
+      marks:
+        nullableNumber(
+          question.marks
+        ),
+
+      word_limit:
+        nullableNumber(
+          question.word_limit
+        ),
+
+      source:
+        nullableString(
+          question.source
+        ),
+
+      source_url:
+        nullableString(
+          question.source_url
+        ),
+
+      // No protected model-answer
+      // content is passed from PYQ.
+
       answer_framework: null,
       key_points: null,
       introduction_hint: null,
       conclusion_hint: null,
-      framework_image_paths: [],
-      source: q.source,
-      source_url: q.source_url
+      framework_image_paths: []
     });
 
     goTop();
@@ -639,6 +949,7 @@ export function MainsPracticePage() {
   if (selected) {
     return (
       <MainsAnswerWorkspace
+        key={selected.id}
         question={selected}
         onBack={() => {
           setSelected(null);
@@ -672,9 +983,18 @@ export function MainsPracticePage() {
         >
           {(
             [
-              ['practice', 'Answer Practice'],
-              ['pyq', 'Previous Year Papers'],
-              ['evaluations', 'My Evaluations']
+              [
+                'practice',
+                'Answer Practice'
+              ],
+              [
+                'pyq',
+                'Previous Year Papers'
+              ],
+              [
+                'evaluations',
+                'My Evaluations'
+              ]
             ] as Array<[Tab, string]>
           ).map(([id, label]) => (
             <button
@@ -685,7 +1005,9 @@ export function MainsPracticePage() {
                   ? 'filter active'
                   : 'filter'
               }
-              onClick={() => setTab(id)}
+              onClick={() =>
+                setTab(id)
+              }
             >
               {label}
             </button>
@@ -695,15 +1017,21 @@ export function MainsPracticePage() {
 
       {tab === 'evaluations' ? (
         <MyMainsEvaluations />
+
       ) : tab === 'pyq' ? (
         <MainsPyqArchive
-          onStartAnswerWriting={answerPyq}
+          onStartAnswerWriting={
+            answerPyq
+          }
         />
+
       ) : (
         <>
           <section
             className="panel"
-            style={{ marginBottom: 20 }}
+            style={{
+              marginBottom: 20
+            }}
           >
             <span className="eyebrow">
               MAINS QUESTION BANK
@@ -714,23 +1042,27 @@ export function MainsPracticePage() {
             </h2>
 
             <p>
-              Choose a question to write your answer
-              or upload a handwritten PDF.
+              Choose a question to write your
+              answer or upload a handwritten PDF.
             </p>
 
             <label style={fieldStyle}>
               Search
+
               <input
                 style={inputStyle}
                 value={search}
-                onChange={e =>
-                  setSearch(e.target.value)
+                onChange={event =>
+                  setSearch(
+                    event.target.value
+                  )
                 }
                 placeholder="Search exam, question, topic, subject..."
               />
             </label>
 
             <div className="form-two">
+
               <SelectField
                 label="Examination Category"
                 value={scope}
@@ -747,15 +1079,18 @@ export function MainsPracticePage() {
                   },
                   {
                     value: 'cse',
-                    label: 'UPSC Civil Services (CSE)'
+                    label:
+                      'UPSC Civil Services (CSE)'
                   },
                   {
                     value: 'other_upsc',
-                    label: 'Other UPSC Examinations'
+                    label:
+                      'Other UPSC Examinations'
                   },
                   {
                     value: 'state_psc',
-                    label: 'State PSC Examinations'
+                    label:
+                      'State PSC Examinations'
                   }
                 ]}
               />
@@ -773,8 +1108,10 @@ export function MainsPracticePage() {
                 )}
               />
 
-              {(scope === 'all' ||
-                scope === 'state_psc') && (
+              {(
+                scope === 'all' ||
+                scope === 'state_psc'
+              ) && (
                 <SelectField
                   label="State / UT"
                   value={state}
@@ -822,7 +1159,8 @@ export function MainsPracticePage() {
                   },
                   {
                     value: 'language',
-                    label: 'Language / Compulsory Paper'
+                    label:
+                      'Language / Compulsory Paper'
                   },
                   {
                     value: 'other',
@@ -846,7 +1184,8 @@ export function MainsPracticePage() {
                   },
                   {
                     value: 'pyq',
-                    label: 'Previous Year Question'
+                    label:
+                      'Previous Year Question'
                   }
                 ]}
               />
@@ -915,19 +1254,26 @@ export function MainsPracticePage() {
             <section className="panel">
               Loading Mains questions...
             </section>
+
           ) : error ? (
             <section className="panel">
-              <h3>Unable to load questions</h3>
+              <h3>
+                Unable to load questions
+              </h3>
+
               <p>{error}</p>
 
               <button
                 type="button"
                 className="primary-btn"
-                onClick={() => void load()}
+                onClick={() =>
+                  void load()
+                }
               >
                 Try again
               </button>
             </section>
+
           ) : (
             <section
               style={{
@@ -946,6 +1292,7 @@ export function MainsPracticePage() {
               >
                 <h2>
                   {results.length}{' '}
+
                   {results.length === 1
                     ? 'question'
                     : 'questions'}
@@ -954,7 +1301,9 @@ export function MainsPracticePage() {
                 <button
                   type="button"
                   className="secondary-btn"
-                  onClick={() => void load()}
+                  onClick={() =>
+                    void load()
+                  }
                 >
                   Refresh
                 </button>
@@ -962,50 +1311,60 @@ export function MainsPracticePage() {
 
               {results.length === 0 && (
                 <div className="panel">
-                  No published questions match the filters.
+                  No published questions
+                  match the filters.
                 </div>
               )}
 
-              {results.map(q => (
+              {results.map(question => (
                 <article
-                  key={q.id}
+                  key={question.id}
                   className="panel"
                 >
                   <span className="eyebrow">
-                    {paperOf(q)}
+                    {paperOf(question)}
                   </span>
 
                   <div
                     className="tag-row"
-                    style={{ marginTop: 12 }}
+                    style={{
+                      marginTop: 12
+                    }}
                   >
                     <span className="tag">
-                      {sourceOf(q) === 'cse'
+                      {sourceOf(question) ===
+                      'cse'
                         ? 'UPSC CSE'
-                        : sourceOf(q) === 'other_upsc'
+                        : sourceOf(question) ===
+                          'other_upsc'
                           ? 'Other UPSC'
                           : 'State PSC'}
                     </span>
 
                     {[
-                      q.exam_name,
-                      q.state_name,
-                      q.paper_name,
-                      q.question_type === 'pyq'
-                        ? `PYQ ${q.pyq_year || ''}`
+                      question.exam_name,
+                      question.state_name,
+                      question.paper_name,
+
+                      question.question_type ===
+                      'pyq'
+                        ? `PYQ ${question.pyq_year || ''}`
                         : 'Practice',
-                      q.marks != null
-                        ? `${q.marks} marks`
+
+                      question.marks != null
+                        ? `${question.marks} marks`
                         : '',
-                      q.word_limit != null
-                        ? `${q.word_limit} words`
+
+                      question.word_limit != null
+                        ? `${question.word_limit} words`
                         : '',
-                      q.difficulty
+
+                      question.difficulty
                     ]
                       .filter(Boolean)
-                      .map((value, i) => (
+                      .map((value, index) => (
                         <span
-                          key={i}
+                          key={index}
                           className="tag"
                         >
                           {value}
@@ -1013,11 +1372,15 @@ export function MainsPracticePage() {
                       ))}
                   </div>
 
-                  {q.original_section === 'optional' &&
-                    q.gs_relevance_papers.length > 0 && (
+                  {question.original_section ===
+                    'optional' &&
+                    question.gs_relevance_papers
+                      .length > 0 && (
                       <span className="tag">
                         Also relevant to:{' '}
-                        {q.gs_relevance_papers.join(', ')}
+
+                        {question.gs_relevance_papers
+                          .join(', ')}
                       </span>
                     )}
 
@@ -1028,20 +1391,26 @@ export function MainsPracticePage() {
                       lineHeight: 1.5
                     }}
                   >
-                    <MathText text={q.question} />
+                    <MathText
+                      text={question.question}
+                    />
                   </h3>
 
                   <p>
-                    <strong>Subject:</strong>{' '}
-                    {q.subject}
-                    {q.topic
-                      ? ` / ${q.topic}`
+                    <strong>
+                      Subject:
+                    </strong>{' '}
+
+                    {question.subject}
+
+                    {question.topic
+                      ? ` / ${question.topic}`
                       : ''}
                   </p>
 
-                  {q.tags.length > 0 && (
+                  {question.tags.length > 0 && (
                     <div className="tag-row">
-                      {q.tags.map(tag => (
+                      {question.tags.map(tag => (
                         <span
                           key={tag}
                           className="tag"
@@ -1064,7 +1433,7 @@ export function MainsPracticePage() {
                       type="button"
                       className="primary-btn"
                       onClick={() => {
-                        setSelected(q);
+                        setSelected(question);
                         goTop();
                       }}
                     >
@@ -1076,40 +1445,45 @@ export function MainsPracticePage() {
                       className="secondary-btn"
                       onClick={() =>
                         setExpanded(
-                          expanded === q.id
+                          expanded === question.id
                             ? null
-                            : q.id
+                            : question.id
                         )
                       }
                     >
-                      {expanded === q.id
+                      {expanded === question.id
                         ? 'Hide syllabus'
                         : 'View syllabus linkage'}
                     </button>
                   </div>
 
-                  {expanded === q.id && (
+                  {expanded === question.id && (
                     <div
                       className="panel"
-                      style={{ marginTop: 16 }}
+                      style={{
+                        marginTop: 16
+                      }}
                     >
                       <h4>
                         UPSC Syllabus Linkage
                       </h4>
 
-                      {q.syllabus_link ? (
+                      {question.syllabus_link ? (
                         <p
                           style={{
                             whiteSpace: 'pre-wrap'
                           }}
                         >
                           <MathText
-                            text={q.syllabus_link}
+                            text={
+                              question.syllabus_link
+                            }
                           />
                         </p>
                       ) : (
                         <p>
-                          No syllabus linkage has been provided.
+                          No syllabus linkage
+                          has been provided.
                         </p>
                       )}
 
@@ -1119,10 +1493,11 @@ export function MainsPracticePage() {
                           marginTop: 12
                         }}
                       >
-                        Complete and submit your answer
-                        to view the suggested introduction,
-                        answer framework, key points,
-                        conclusion and diagrams.
+                        Complete and submit your
+                        answer to view the suggested
+                        introduction, answer framework,
+                        key points, conclusion
+                        and diagrams.
                       </p>
                     </div>
                   )}
