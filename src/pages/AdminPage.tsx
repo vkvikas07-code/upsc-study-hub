@@ -33,9 +33,15 @@ import {
   MainsPyqManager
 } from '../components/MainsPyqManager';
 
+
 import {
   ResourceAdminHub
 } from '../components/ResourceAdminHub';
+
+import {
+  EditorialManager
+} from '../components/EditorialManager';
+
 
 import type {
   CurrentAffair
@@ -364,13 +370,22 @@ export function AdminPage({
    * =========================================
    */
 
-  const [
-    adminTab,
-    setAdminTab
-  ] =
-    useState<AdminTab>(
-      'current'
-    );
+  
+const [
+  adminTab,
+  setAdminTab
+] =
+  useState<AdminTab>(
+    'current'
+  );
+
+const [
+  currentWorkspace,
+  setCurrentWorkspace
+] = useState<'daily' | 'editorial'>(
+  'daily'
+);
+
 
 
   const [
@@ -3035,13 +3050,117 @@ export function AdminPage({
       </section>
 
 
-      {/* ======================================
-          CURRENT AFFAIRS
-          ====================================== */}
+     
+{/* ======================================
+    CURRENT AFFAIRS WORKSPACE
+    ====================================== */}
 
-      {adminTab ===
-        'current' && (
-        <>
+{adminTab === 'current' && (
+  <section
+    className="panel"
+    style={{
+      marginBottom: '16px'
+    }}
+  >
+    <span className="eyebrow">
+      CURRENT AFFAIRS WORKSPACE
+    </span>
+
+    <h3>
+      Current Affairs & Editorials
+    </h3>
+
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns:
+          'repeat(2, minmax(0, 1fr))',
+        gap: '10px',
+        marginTop: '12px'
+      }}
+    >
+      <button
+        type="button"
+        className={
+          currentWorkspace === 'daily'
+            ? 'filter active'
+            : 'filter'
+        }
+        style={{
+          minHeight: '52px',
+          width: '100%',
+          whiteSpace: 'normal',
+          lineHeight: 1.4
+        }}
+        onClick={() =>
+          setCurrentWorkspace('daily')
+        }
+      >
+        Daily Current Affairs
+      </button>
+
+      <button
+        type="button"
+        className={
+          currentWorkspace === 'editorial'
+            ? 'filter active'
+            : 'filter'
+        }
+        style={{
+          minHeight: '52px',
+          width: '100%',
+          whiteSpace: 'normal',
+          lineHeight: 1.4
+        }}
+        onClick={() =>
+          setCurrentWorkspace('editorial')
+        }
+      >
+        Editorial Analysis
+      </button>
+    </div>
+
+    <p
+      style={{
+        marginTop: '12px',
+        marginBottom: 0,
+        fontSize: '0.85rem'
+      }}
+    >
+      {currentWorkspace === 'daily'
+        ? 'Manage daily news, monthly current affairs and yearly revision.'
+        : 'Manage comprehensive editorials, source references, UPSC Prelims MCQs, Mains questions and revision.'}
+    </p>
+  </section>
+)}
+
+
+{/* ======================================
+    EDITORIAL INTELLIGENCE CENTRE
+    ====================================== */}
+
+{adminTab === 'current' && (
+  <div
+    hidden={currentWorkspace !== 'editorial'}
+    style={{
+      display:
+        currentWorkspace === 'editorial'
+          ? 'block'
+          : 'none'
+    }}
+  >
+    <EditorialManager />
+  </div>
+)}
+
+
+{/* ======================================
+    DAILY CURRENT AFFAIRS
+    ====================================== */}
+
+{adminTab === 'current' &&
+  currentWorkspace === 'daily' && (
+  <>
 
           <section
             className="admin-grid"
