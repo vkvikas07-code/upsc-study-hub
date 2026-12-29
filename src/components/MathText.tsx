@@ -39,10 +39,16 @@ function splitMathText(
     [];
 
 
-  const source =
-    String(
-      value || ''
-    );
+  
+const source = String(value || '')
+  .replace(
+    /\\\[([\s\S]*?)\\\]/g,
+    (_match, formula: string) => `$$${formula}$$`
+  )
+  .replace(
+    /\\\(([\s\S]*?)\\\)/g,
+    (_match, formula: string) => `$${formula}$`
+  );
 
 
   /*
