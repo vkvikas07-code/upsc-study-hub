@@ -8,6 +8,7 @@ import {
   removeMainsFrameworkImages,
   uploadMainsFrameworkImages
 } from '../lib/mainsImages';
+import { MainsStudentPreview } from './MainsStudentPreview';
 
 type Section = 'gs' | 'essay' | 'optional' | 'language';
 type QuestionType = 'practice' | 'pyq';
@@ -498,6 +499,19 @@ export function MainsQuestionManager() {
         <label>Conclusion Hint
           <textarea rows={3} value={form.conclusion} onChange={(event: ValueChangeEvent) => set('conclusion', event.target.value)} />
         </label>
+        
+<MainsStudentPreview
+  question={form.question}
+  syllabus={form.syllabus}
+  directive={form.directive}
+  marks={form.marks}
+  wordLimit={form.wordLimit}
+  framework={form.framework}
+  keyPoints={form.keyPoints}
+  introduction={form.introduction}
+  conclusion={form.conclusion}
+/>
+
         <section className="panel" style={{ marginBottom: 18 }}>
           <span className="eyebrow">VISUAL ANSWER FRAMEWORK</span>
           <h3>Add Maps, Diagrams, Flowcharts or Graphs</h3>
