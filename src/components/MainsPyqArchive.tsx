@@ -199,11 +199,7 @@ const PYQ_SELECT = `
   source,
   source_url,
   syllabus_link,
-  directive,
-  answer_framework,
   key_points,
-  introduction_hint,
-  conclusion_hint,
   created_at
 `;
 
