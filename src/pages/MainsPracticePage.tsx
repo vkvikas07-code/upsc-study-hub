@@ -170,6 +170,7 @@ function allOption(
 export function MainsPracticePage() {
   const [tab, setTab] = useState<Tab>('practice');
   const [items, setItems] = useState<Item[]>([]);
+
   const [selected, setSelected] =
     useState<MainsWorkspaceQuestion | null>(null);
 
@@ -205,11 +206,7 @@ export function MainsPracticePage() {
     try {
       const raw: Array<Record<string, unknown>> = [];
 
-      for (
-        let offset = 0;
-        ;
-        offset += PAGE_SIZE
-      ) {
+      for (let offset = 0; ; offset += PAGE_SIZE) {
         const {
           data,
           error: queryError
@@ -252,7 +249,9 @@ export function MainsPracticePage() {
 
         raw.push(...page);
 
-        if (page.length < PAGE_SIZE) break;
+        if (page.length < PAGE_SIZE) {
+          break;
+        }
       }
 
       const prepared = raw.map(row => {
@@ -266,7 +265,9 @@ export function MainsPracticePage() {
 
         return {
           ...row,
+
           original_section: original,
+
           section_type:
             special ? 'optional' : original,
 
@@ -310,7 +311,9 @@ export function MainsPracticePage() {
       });
 
       const cse = dedupeMainsQuestions(
-        prepared.filter(q => sourceOf(q) === 'cse')
+        prepared.filter(
+          q => sourceOf(q) === 'cse'
+        )
       );
 
       const other = prepared.filter(
@@ -379,7 +382,8 @@ export function MainsPracticePage() {
 
         return (
           (exam === 'all' || name === exam) &&
-          (state === 'all' || q.state_name === state)
+          (state === 'all' ||
+            q.state_name === state)
         );
       }),
     [scoped, exam, state]
@@ -394,7 +398,9 @@ export function MainsPracticePage() {
     () =>
       choices(
         narrowed
-          .filter(q => q.original_section === 'optional')
+          .filter(
+            q => q.original_section === 'optional'
+          )
           .map(q => q.optional_subject)
       ),
     [narrowed]
@@ -404,7 +410,9 @@ export function MainsPracticePage() {
     () =>
       choices(
         narrowed
-          .filter(q => q.original_section === 'optional')
+          .filter(
+            q => q.original_section === 'optional'
+          )
           .map(q => q.optional_paper)
       ),
     [narrowed]
@@ -574,8 +582,7 @@ export function MainsPracticePage() {
     });
   }
 
-  // Load previously saved visual answer-framework images
-  // for Previous Year Questions before opening the workspace.
+  // Retrieve previously saved diagrams for PYQ questions.
   async function answerPyq(
     q: MainsPyqArchiveQuestion
   ) {
@@ -666,10 +673,7 @@ export function MainsPracticePage() {
 
       <section
         className="panel"
-        style={{
-          marginBottom: 16,
-          padding: 12
-        }}
+        style={{ marginBottom: 16, padding: 12 }}
       >
         <div
           style={{
@@ -947,8 +951,7 @@ export function MainsPracticePage() {
               <div
                 style={{
                   display: 'flex',
-                  justifyContent:
-                    'space-between',
+                  justifyContent: 'space-between',
                   flexWrap: 'wrap',
                   gap: 12
                 }}
@@ -1022,6 +1025,20 @@ export function MainsPracticePage() {
                       ))}
                   </div>
 
+                  {q.original_section === 'optional' &&
+                    q.gs_relevance_papers.length > 0 && (
+                      <span className="tag">
+                        Also relevant to:{' '}
+                        {q.gs_relevance_papers.join(', ')}
+                      </span>
+                    )}
+
+                  {q.framework_image_paths.length > 0 && (
+                    <span className="tag">
+                      Visual answer framework available
+                    </span>
+                  )}
+
                   <h3
                     style={{
                       whiteSpace: 'pre-wrap',
@@ -1077,73 +1094,52 @@ export function MainsPracticePage() {
                       className="secondary-btn"
                       onClick={() =>
                         setExpanded(
-                          expanded === q.id
-                            ? null
-                            : q.id
+                          expanded === q.id ? null : q.id
                         )
                       }
                     >
                       {expanded === q.id
-                        ? 'Hide guidance'
-                        : 'View answer guidance'}
+                        ? 'Hide syllabus'
+                        : 'View syllabus linkage'}
                     </button>
                   </div>
 
                   {expanded === q.id && (
                     <div
-                      style={{
-                        display: 'grid',
-                        gap: 10,
-                        marginTop: 16
-                      }}
+                      className="panel"
+                      style={{ marginTop: 16 }}
                     >
-                      {(
-                        [
-                          [
-                            'Syllabus',
-                            q.syllabus_link
-                          ],
-                          [
-                            'Introduction',
-                            q.introduction_hint
-                          ],
-                          [
-                            'Framework',
-                            q.answer_framework
-                          ],
-                          [
-                            'Key points',
-                            q.key_points
-                          ],
-                          [
-                            'Conclusion',
-                            q.conclusion_hint
-                          ]
-                        ] as Array<
-                          [string, string | null]
-                        >
-                      )
-                        .filter(([, value]) =>
-                          Boolean(value)
-                        )
-                        .map(([heading, value]) => (
-                          <div
-                            className="panel"
-                            key={heading}
-                          >
-                            <strong>
-                              {heading}
-                            </strong>
+                      <h4>
+                        UPSC Syllabus Linkage
+                      </h4>
 
-                            <p
-                              style={{
-                                whiteSpace: 'pre-wrap'
-                              }}
-                            >
-                              <MathText text={value} />
-                            </p>
-                          </div>
-                        ))}
+                      {q.syllabus_link ? (
+                        <p
+                          style={{
+                            whiteSpace: 'pre-wrap'
+                          }}
+                        >
+                          <MathText
+                            text={q.syllabus_link}
+                          />
+                        </p>
+                      ) : (
+                        <p>
+                          No syllabus linkage has been provided.
+                        </p>
+                      )}
+
+                      <p
+                        style={{
+                          opacity: 0.75,
+                          marginTop: 12
+                        }}
+                      >
+                        Complete and submit your answer to view
+                        the suggested introduction, answer
+                        framework, key points, conclusion
+                        and diagrams.
+                      </p>
                     </div>
                   )}
                 </article>
