@@ -4,6 +4,10 @@ import { TopBar } from './components/TopBar';
 import { MathText } from './components/MathText';
 import { MainsFrameworkImages } from './components/MainsFrameworkImages';
 import { supabase } from './lib/supabase';
+import {
+  getMainsSolution,
+  type MainsSolution
+} from './lib/mainsSolutions';
 
 export type MainsWorkspaceQuestion = {
   id: string;
@@ -68,6 +72,36 @@ export function MainsAnswerWorkspace({
   const [submitted, setSubmitted] = useState(false);
   const [message, setMessage] = useState('');
   const [showGuidance, setShowGuidance] = useState(false);
+  const [protectedSolution, setProtectedSolution] =
+    useState<MainsSolution | null>(null);
+  const [solutionLoading, setSolutionLoading] = useState(false);
+  const [solutionError, setSolutionError] = useState('');
+
+  // Fetch model answers from the protected table.
+  // This function is invoked only after a successful submission.
+  async function loadProtectedSolution() {
+    setSolutionLoading(true);
+    setSolutionError('');
+
+    try {
+      const result = await getMainsSolution(question.id);
+
+      if (!result) {
+        setProtectedSolution(null);
+        setSolutionError(
+          'Model answer unavailable. Please retry after submission.'
+        );
+        return;
+      }
+
+      setProtectedSolution(result);
+    } catch (error) {
+      setProtectedSolution(null);
+      setSolutionError(errorMessage(error));
+    } finally {
+      setSolutionLoading(false);
+    }
+  }
 
   const wordCount = useMemo(() => {
     const clean = answerText.trim();
@@ -151,7 +185,9 @@ export function MainsAnswerWorkspace({
   }, [question.id]);
 
   useEffect(() => {
-    if (loading || submitted || !userId || !timerRunning) return;
+    if (loading || submitted || !userId || !timerRunning) {
+      return;
+    }
 
     const timer = window.setInterval(
       () => setElapsedSeconds(value => value + 1),
@@ -177,27 +213,36 @@ export function MainsAnswerWorkspace({
         word_count: wordCount,
         elapsed_seconds: elapsedSeconds,
         status: 'draft',
-        submission_mode: getSubmissionMode(Boolean(pdfFile || pdfPath)),
+        submission_mode: getSubmissionMode(
+          Boolean(pdfFile || pdfPath)
+        ),
         updated_at: new Date().toISOString(),
       })
       .select('id')
       .single();
 
     if (error || !data) {
-      throw new Error(error?.message || 'Unable to create answer draft.');
+      throw new Error(
+        error?.message || 'Unable to create answer draft.'
+      );
     }
 
     setAttemptId(data.id);
     return data.id;
   }
 
-  async function uploadSelectedPdf(currentAttemptId: string) {
+  async function uploadSelectedPdf(
+    currentAttemptId: string
+  ) {
     if (!supabase || !userId) {
       throw new Error('Please sign in first.');
     }
 
     if (!pdfFile) {
-      return { path: pdfPath, fileName: pdfFileName };
+      return {
+        path: pdfPath,
+        fileName: pdfFileName
+      };
     }
 
     if (pdfFile.type !== 'application/pdf') {
@@ -211,7 +256,8 @@ export function MainsAnswerWorkspace({
     setUploading(true);
 
     try {
-      const filePath = `${userId}/${currentAttemptId}/answer.pdf`;
+      const filePath =
+        `${userId}/${currentAttemptId}/answer.pdf`;
 
       const { error } = await supabase.storage
         .from('mains-answer-pdfs')
@@ -226,7 +272,10 @@ export function MainsAnswerWorkspace({
       setPdfFileName(pdfFile.name);
       setPdfFile(null);
 
-      return { path: filePath, fileName: pdfFile.name };
+      return {
+        path: filePath,
+        fileName: pdfFile.name
+      };
     } finally {
       setUploading(false);
     }
@@ -251,7 +300,9 @@ export function MainsAnswerWorkspace({
           answer_text: answerText,
           word_count: wordCount,
           elapsed_seconds: elapsedSeconds,
-          submission_mode: getSubmissionMode(Boolean(pdf.path)),
+          submission_mode: getSubmissionMode(
+            Boolean(pdf.path)
+          ),
           pdf_path: pdf.path,
           pdf_file_name: pdf.fileName,
           updated_at: new Date().toISOString(),
@@ -276,7 +327,9 @@ export function MainsAnswerWorkspace({
     }
 
     if (!answerText.trim() && !pdfFile && !pdfPath) {
-      setMessage('Write an answer or upload a PDF before submitting.');
+      setMessage(
+        'Write an answer or upload a PDF before submitting.'
+      );
       return;
     }
 
@@ -303,7 +356,9 @@ export function MainsAnswerWorkspace({
           answer_text: answerText,
           word_count: wordCount,
           elapsed_seconds: elapsedSeconds,
-          submission_mode: getSubmissionMode(Boolean(pdf.path)),
+          submission_mode: getSubmissionMode(
+            Boolean(pdf.path)
+          ),
           pdf_path: pdf.path,
           pdf_file_name: pdf.fileName,
           status: 'submitted',
@@ -320,6 +375,11 @@ export function MainsAnswerWorkspace({
       setMessage(
         'Answer submitted successfully. Evaluation status: Pending.'
       );
+
+      // Read the protected solution only after
+      // the submitted attempt is saved in Supabase.
+      void loadProtectedSolution();
+
     } catch (error) {
       setTimerRunning(true);
       setMessage(errorMessage(error));
@@ -337,11 +397,17 @@ export function MainsAnswerWorkspace({
       .createSignedUrl(pdfPath, 60);
 
     if (error || !data) {
-      setMessage(error?.message || 'Unable to open PDF.');
+      setMessage(
+        error?.message || 'Unable to open PDF.'
+      );
       return;
     }
 
-    window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+    window.open(
+      data.signedUrl,
+      '_blank',
+      'noopener,noreferrer'
+    );
   }
 
   async function removePdf() {
@@ -356,7 +422,11 @@ export function MainsAnswerWorkspace({
 
     if (!pdfPath) return;
 
-    if (!window.confirm('Remove the uploaded PDF from this draft?')) {
+    if (
+      !window.confirm(
+        'Remove the uploaded PDF from this draft?'
+      )
+    ) {
       return;
     }
 
@@ -416,13 +486,17 @@ export function MainsAnswerWorkspace({
         />
 
         <section className="panel">
-          <span className="eyebrow">SIGN IN REQUIRED</span>
+          <span className="eyebrow">
+            SIGN IN REQUIRED
+          </span>
 
-          <h2>Sign in to write and save answers</h2>
+          <h2>
+            Sign in to write and save answers
+          </h2>
 
           <p>
-            Student authentication keeps drafts, PDFs and evaluations
-            private to each user.
+            Student authentication keeps drafts,
+            PDFs and evaluations private to each user.
           </p>
 
           <button
@@ -475,8 +549,13 @@ export function MainsAnswerWorkspace({
         ← Back to question bank
       </button>
 
-      <section className="panel" style={{ marginBottom: 18 }}>
-        <span className="eyebrow">{paperLabel}</span>
+      <section
+        className="panel"
+        style={{ marginBottom: 18 }}
+      >
+        <span className="eyebrow">
+          {paperLabel}
+        </span>
 
         <h2 style={{ lineHeight: 1.45 }}>
           <MathText text={question.question} />
@@ -484,56 +563,84 @@ export function MainsAnswerWorkspace({
 
         <div className="tag-row">
           {question.directive && (
-            <span className="tag">{question.directive}</span>
+            <span className="tag">
+              {question.directive}
+            </span>
           )}
 
           {question.marks != null && (
-            <span className="tag">{question.marks} Marks</span>
+            <span className="tag">
+              {question.marks} Marks
+            </span>
           )}
 
           {question.word_limit != null && (
-            <span className="tag">{question.word_limit} Words</span>
+            <span className="tag">
+              {question.word_limit} Words
+            </span>
           )}
 
-          <span className="tag">{question.subject}</span>
+          <span className="tag">
+            {question.subject}
+          </span>
 
           {question.topic && (
-            <span className="tag">{question.topic}</span>
+            <span className="tag">
+              {question.topic}
+            </span>
           )}
         </div>
       </section>
 
-      <section className="panel" style={{ marginBottom: 18 }}>
+      <section
+        className="panel"
+        style={{ marginBottom: 18 }}
+      >
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            gridTemplateColumns:
+              'repeat(3, minmax(0, 1fr))',
             gap: 10,
           }}
         >
           <div style={statStyle}>
-            <span className="eyebrow">TIMER</span>
+            <span className="eyebrow">
+              TIMER
+            </span>
             <h3>{formatTime(elapsedSeconds)}</h3>
           </div>
 
           <div style={statStyle}>
-            <span className="eyebrow">WORDS</span>
+            <span className="eyebrow">
+              WORDS
+            </span>
 
             <h3
               style={{
-                color: overWordLimit ? '#f97360' : '#f8fafc',
+                color: overWordLimit
+                  ? '#f97360'
+                  : '#f8fafc',
               }}
             >
               {wordCount}
-              {wordLimit ? ` / ${wordLimit}` : ''}
+              {wordLimit
+                ? ` / ${wordLimit}`
+                : ''}
             </h3>
           </div>
 
           <div style={statStyle}>
-            <span className="eyebrow">STATUS</span>
+            <span className="eyebrow">
+              STATUS
+            </span>
 
             <h3>
-              {submitted ? 'Submitted' : attemptId ? 'Draft' : 'New'}
+              {submitted
+                ? 'Submitted'
+                : attemptId
+                  ? 'Draft'
+                  : 'New'}
             </h3>
           </div>
         </div>
@@ -543,23 +650,34 @@ export function MainsAnswerWorkspace({
             <button
               type="button"
               className="secondary-btn"
-              onClick={() => setTimerRunning(value => !value)}
+              onClick={() =>
+                setTimerRunning(value => !value)
+              }
             >
-              {timerRunning ? 'Pause timer' : 'Resume timer'}
+              {timerRunning
+                ? 'Pause timer'
+                : 'Resume timer'}
             </button>
           </div>
         )}
       </section>
 
-      <section className="panel" style={{ marginBottom: 18 }}>
-        <span className="eyebrow">WRITE YOUR ANSWER</span>
+      <section
+        className="panel"
+        style={{ marginBottom: 18 }}
+      >
+        <span className="eyebrow">
+          WRITE YOUR ANSWER
+        </span>
 
         <h2>Type answer</h2>
 
         <textarea
           value={answerText}
           disabled={submitted}
-          onChange={event => setAnswerText(event.target.value)}
+          onChange={event =>
+            setAnswerText(event.target.value)
+          }
           rows={18}
           placeholder="Write your UPSC Mains answer here..."
           style={{
@@ -579,19 +697,25 @@ export function MainsAnswerWorkspace({
 
         {overWordLimit && (
           <p style={{ color: '#f97360' }}>
-            You are above the suggested {wordLimit}-word limit.
+            You are above the suggested{' '}
+            {wordLimit}-word limit.
           </p>
         )}
       </section>
 
-      <section className="panel" style={{ marginBottom: 18 }}>
-        <span className="eyebrow">HANDWRITTEN ANSWER</span>
+      <section
+        className="panel"
+        style={{ marginBottom: 18 }}
+      >
+        <span className="eyebrow">
+          HANDWRITTEN ANSWER
+        </span>
 
         <h2>Upload PDF</h2>
 
         <p>
-          Upload a scanned handwritten answer or typed PDF.
-          Maximum size: 10 MB.
+          Upload a scanned handwritten answer or
+          typed PDF. Maximum size: 10 MB.
         </p>
 
         {!submitted && (
@@ -604,12 +728,16 @@ export function MainsAnswerWorkspace({
               if (!file) return;
 
               if (file.type !== 'application/pdf') {
-                setMessage('Please choose a PDF file.');
+                setMessage(
+                  'Please choose a PDF file.'
+                );
                 return;
               }
 
               if (file.size > MAX_PDF_SIZE) {
-                setMessage('PDF must be smaller than 10 MB.');
+                setMessage(
+                  'PDF must be smaller than 10 MB.'
+                );
                 return;
               }
 
@@ -625,7 +753,8 @@ export function MainsAnswerWorkspace({
               padding: 14,
               background: '#0e1525',
               color: '#f8fafc',
-              border: '1px solid rgba(255,255,255,0.12)',
+              border:
+                '1px solid rgba(255,255,255,0.12)',
               borderRadius: 12,
             }}
           />
@@ -636,12 +765,15 @@ export function MainsAnswerWorkspace({
             style={{
               marginTop: 14,
               padding: 14,
-              background: 'rgba(20,184,166,0.08)',
-              border: '1px solid rgba(45,212,191,0.24)',
+              background:
+                'rgba(20,184,166,0.08)',
+              border:
+                '1px solid rgba(45,212,191,0.24)',
               borderRadius: 12,
             }}
           >
-            <strong>PDF:</strong> {pdfFileName}
+            <strong>PDF:</strong>{' '}
+            {pdfFileName}
 
             <div
               style={{
@@ -676,7 +808,10 @@ export function MainsAnswerWorkspace({
       </section>
 
       {!submitted && (
-        <section className="panel" style={{ marginBottom: 18 }}>
+        <section
+          className="panel"
+          style={{ marginBottom: 18 }}
+        >
           <div
             style={{
               display: 'flex',
@@ -690,7 +825,9 @@ export function MainsAnswerWorkspace({
               disabled={saving || uploading}
               onClick={saveDraft}
             >
-              {saving ? 'Saving...' : 'Save Draft'}
+              {saving
+                ? 'Saving...'
+                : 'Save Draft'}
             </button>
 
             <button
@@ -708,14 +845,18 @@ export function MainsAnswerWorkspace({
           </div>
 
           <p>
-            Save Draft lets you return later. Submit for Evaluation
-            locks this attempt and sends it for review.
+            Save Draft lets you return later.
+            Submit for Evaluation locks this
+            attempt and sends it for review.
           </p>
         </section>
       )}
 
       {message && (
-        <section className="panel" style={{ marginBottom: 18 }}>
+        <section
+          className="panel"
+          style={{ marginBottom: 18 }}
+        >
           <strong>{message}</strong>
         </section>
       )}
@@ -725,109 +866,170 @@ export function MainsAnswerWorkspace({
           className="panel"
           style={{
             marginBottom: 18,
-            border: '1px solid rgba(45,212,191,0.30)',
-            background: 'rgba(20,184,166,0.07)',
+            border:
+              '1px solid rgba(45,212,191,0.30)',
+            background:
+              'rgba(20,184,166,0.07)',
           }}
         >
-          <span className="eyebrow">EVALUATION STATUS</span>
+          <span className="eyebrow">
+            EVALUATION STATUS
+          </span>
 
           <h2>Pending</h2>
 
           <p>
-            Your answer has been submitted successfully and is
-            waiting for evaluation.
+            Your answer has been submitted successfully
+            and is waiting for evaluation.
           </p>
         </section>
       )}
 
       {submitted && (
-        <section className="panel" style={{ marginBottom: 18 }}>
-          <span className="eyebrow">POST-ATTEMPT REVIEW</span>
+        <section
+          className="panel"
+          style={{ marginBottom: 18 }}
+        >
+          <span className="eyebrow">
+            POST-ATTEMPT REVIEW
+          </span>
 
-          <h2>Compare with answer guidance</h2>
+          <h2>
+            Compare with answer guidance
+          </h2>
 
           <button
             type="button"
             className="secondary-btn"
-            onClick={() => setShowGuidance(value => !value)}
+            onClick={() =>
+              setShowGuidance(value => !value)
+            }
           >
-            {showGuidance ? 'Hide guidance' : 'Show guidance'}
+            {showGuidance
+              ? 'Hide guidance'
+              : 'Show guidance'}
           </button>
 
-          {showGuidance && (
-            <div
-              style={{
-                display: 'grid',
-                gap: 14,
-                marginTop: 18,
-              }}
-            >
-              {question.syllabus_link && (
-                <div className="panel">
-                  <span className="eyebrow">
-                    SYLLABUS LINKAGE
-                  </span>
-
-                  <div style={guidanceStyle}>
-                    <MathText text={question.syllabus_link} />
-                  </div>
-                </div>
-              )}
-
-              {question.introduction_hint && (
-                <div className="panel">
-                  <span className="eyebrow">
-                    INTRODUCTION HINT
-                  </span>
-
-                  <div style={guidanceStyle}>
-                    <MathText text={question.introduction_hint} />
-                  </div>
-                </div>
-              )}
-
-              {question.answer_framework && (
-                <div className="panel">
-                  <span className="eyebrow">
-                    ANSWER FRAMEWORK
-                  </span>
-
-                  <div style={guidanceStyle}>
-                    <MathText text={question.answer_framework} />
-                  </div>
-                </div>
-              )}
-
-              <MainsFrameworkImages
-                paths={question.framework_image_paths}
-                title="Visual Answer Framework"
-              />
-
-              {question.key_points && (
-                <div className="panel">
-                  <span className="eyebrow">
-                    KEY POINTS
-                  </span>
-
-                  <div style={guidanceStyle}>
-                    <MathText text={question.key_points} />
-                  </div>
-                </div>
-              )}
-
-              {question.conclusion_hint && (
-                <div className="panel">
-                  <span className="eyebrow">
-                    CONCLUSION HINT
-                  </span>
-
-                  <div style={guidanceStyle}>
-                    <MathText text={question.conclusion_hint} />
-                  </div>
-                </div>
-              )}
-            </div>
+          {showGuidance && solutionLoading && (
+            <p role="status">
+              Loading protected answer guidance...
+            </p>
           )}
+
+          {showGuidance &&
+            !solutionLoading &&
+            solutionError && (
+              <div style={{ marginTop: 12 }}>
+                <p role="alert">
+                  {solutionError}
+                </p>
+
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={() =>
+                    void loadProtectedSolution()
+                  }
+                >
+                  Retry loading guidance
+                </button>
+              </div>
+            )}
+
+          {showGuidance &&
+            !solutionLoading &&
+            protectedSolution && (
+              <div
+                style={{
+                  display: 'grid',
+                  gap: 14,
+                  marginTop: 18,
+                }}
+              >
+                {question.syllabus_link && (
+                  <div className="panel">
+                    <span className="eyebrow">
+                      SYLLABUS LINKAGE
+                    </span>
+
+                    <div style={guidanceStyle}>
+                      <MathText
+                        text={question.syllabus_link}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {protectedSolution.introduction_hint && (
+                  <div className="panel">
+                    <span className="eyebrow">
+                      INTRODUCTION HINT
+                    </span>
+
+                    <div style={guidanceStyle}>
+                      <MathText
+                        text={
+                          protectedSolution.introduction_hint
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {protectedSolution.answer_framework && (
+                  <div className="panel">
+                    <span className="eyebrow">
+                      ANSWER FRAMEWORK
+                    </span>
+
+                    <div style={guidanceStyle}>
+                      <MathText
+                        text={
+                          protectedSolution.answer_framework
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <MainsFrameworkImages
+                  paths={
+                    protectedSolution.framework_image_paths
+                  }
+                  title="Visual Answer Framework"
+                />
+
+                {protectedSolution.key_points && (
+                  <div className="panel">
+                    <span className="eyebrow">
+                      KEY POINTS
+                    </span>
+
+                    <div style={guidanceStyle}>
+                      <MathText
+                        text={protectedSolution.key_points}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {protectedSolution.conclusion_hint && (
+                  <div className="panel">
+                    <span className="eyebrow">
+                      CONCLUSION HINT
+                    </span>
+
+                    <div style={guidanceStyle}>
+                      <MathText
+                        text={
+                          protectedSolution.conclusion_hint
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
         </section>
       )}
     </div>
