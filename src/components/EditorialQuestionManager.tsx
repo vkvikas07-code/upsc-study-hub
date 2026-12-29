@@ -706,7 +706,7 @@ export function EditorialQuestionManager({
           tags.push(topic.trim());
         }
 
-        const payload =
+       const payload: Record<string, unknown> =
           mode === 'prelims'
             ? {
                 question: question.trim(),
