@@ -8,6 +8,7 @@ import {
 } from '../lib/mainsImages';
 import { StudentNoteImagePicker } from './StudentNoteImagePicker';
 import type { PendingNoteImage } from './StudentNoteImagePicker';
+import { MainsStudentPreview } from './MainsStudentPreview';
 
 type ExamScope = 'upsc_other' | 'state_psc';
 type QuestionType = 'practice' | 'pyq';
@@ -612,6 +613,18 @@ export function MainsOtherExamPracticeManager() {
         <textarea rows={3} value={conclusionHint} onChange={e => setConclusionHint(e.target.value)}
           placeholder="Balanced conclusion or way forward" />
       </label>
+
+<MainsStudentPreview
+  question={question}
+  syllabus={syllabusLink}
+  directive={directive}
+  marks={marks}
+  wordLimit={wordLimit}
+  framework={answerFramework}
+  keyPoints={keyPoints}
+  introduction={introductionHint}
+  conclusion={conclusionHint}
+/>
 
       <section className="panel" style={{ marginBottom: 18 }}>
         <span className="eyebrow">VISUAL ANSWER FRAMEWORK</span>
