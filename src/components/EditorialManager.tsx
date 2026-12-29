@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { supabase } from '../lib/supabase';
 import { MathText } from './MathText';
+import { EditorialQuestionManager } from './EditorialQuestionManager';
 
 type Status = 'draft' | 'review' | 'published' | 'archived';
 
@@ -1692,7 +1693,55 @@ export function EditorialManager() {
 
             </section>
 
-            {/* QUESTION LINKAGE */}
+           
+{/* ADVANCED EDITORIAL QUESTION MANAGER */}
+
+<section style={panelStyle}>
+  {form.id && form.status === 'draft' ? (
+    <EditorialQuestionManager
+      key={form.id}
+      editorialId={form.id}
+      editorialTitle={form.title}
+      subject={form.subject}
+      topic={form.topic || ''}
+      syllabusLink={form.syllabus_link || ''}
+      gsPapers={form.gs_papers || []}
+      onSaved={async () => {
+        if (form.id) {
+          await loadRelations(form.id);
+        }
+      }}
+    />
+  ) : (
+    <div
+      style={{
+        padding: 16,
+        borderRadius: 10,
+        border: '1px solid rgba(148,163,184,.25)',
+        background: 'rgba(148,163,184,.05)'
+      }}
+    >
+      <h3>Editorial Practice Studio</h3>
+
+      <p style={{ color: '#94a3b8' }}>
+        Save this editorial as a draft to create
+        original UPSC Prelims and Mains questions.
+      </p>
+
+      <button
+        type="button"
+        className="primary-btn"
+        disabled={busy}
+        onClick={() => void save('draft')}
+      >
+        Save Draft &amp; Enable Question Manager
+      </button>
+    </div>
+  )}
+</section>
+
+{/* EXISTING QUESTION LINKAGE */}
+
 
             <section style={panelStyle}>
 
