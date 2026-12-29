@@ -70,13 +70,27 @@ function choices(
       label: String(v)
     }))
     .sort((a, b) =>
-      a.label.localeCompare(b.label, undefined, {
-        numeric: true
-      })
+      a.label.localeCompare(
+        b.label,
+        undefined,
+        { numeric: true }
+      )
     );
 }
 
-function sourceOf(item: Item): Exclude<Source, 'all'> {
+function allOption(
+  label: string,
+  values: Choice[]
+): Choice[] {
+  return [
+    { value: 'all', label },
+    ...values
+  ];
+}
+
+function sourceOf(
+  item: Item
+): Exclude<Source, 'all'> {
   const authority = (item.exam_authority || '')
     .trim()
     .toUpperCase();
@@ -138,7 +152,6 @@ function SelectField({
   return (
     <label style={fieldStyle}>
       {label}
-
       <select
         style={inputStyle}
         value={value}
@@ -157,19 +170,12 @@ function SelectField({
   );
 }
 
-function allOption(
-  label: string,
-  values: Choice[]
-): Choice[] {
-  return [
-    { value: 'all', label },
-    ...values
-  ];
-}
-
 export function MainsPracticePage() {
-  const [tab, setTab] = useState<Tab>('practice');
-  const [items, setItems] = useState<Item[]>([]);
+  const [tab, setTab] =
+    useState<Tab>('practice');
+
+  const [items, setItems] =
+    useState<Item[]>([]);
 
   const [selected, setSelected] =
     useState<MainsWorkspaceQuestion | null>(null);
@@ -177,7 +183,9 @@ export function MainsPracticePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const [scope, setScope] = useState<Source>('all');
+  const [scope, setScope] =
+    useState<Source>('all');
+
   const [exam, setExam] = useState('all');
   const [state, setState] = useState('all');
   const [paper, setPaper] = useState('all');
@@ -206,7 +214,13 @@ export function MainsPracticePage() {
     try {
       const raw: Array<Record<string, unknown>> = [];
 
-      for (let offset = 0; ; offset += PAGE_SIZE) {
+      for (
+        let offset = 0;
+        ;
+        offset += PAGE_SIZE
+      ) {
+        // Fetch question details only.
+        // Model answers are read after submission.
         const {
           data,
           error: queryError
@@ -218,9 +232,7 @@ export function MainsPracticePage() {
             paper_name,gs_paper,optional_subject,
             optional_paper,gs_relevance_papers,
             subject,topic,syllabus_link,directive,
-            marks,word_limit,pyq_year,answer_framework,
-            key_points,introduction_hint,conclusion_hint,
-            framework_image_paths,source,source_url,
+            marks,word_limit,pyq_year,source,source_url,
             tags,difficulty,created_at
           `)
           .eq('status', 'published')
@@ -283,11 +295,6 @@ export function MainsPracticePage() {
               ? row.gs_relevance_papers.map(String)
               : [],
 
-          framework_image_paths:
-            Array.isArray(row.framework_image_paths)
-              ? row.framework_image_paths.map(String)
-              : [],
-
           tags:
             Array.isArray(row.tags)
               ? row.tags.map(String)
@@ -306,7 +313,15 @@ export function MainsPracticePage() {
             row.paper_name || null,
 
           difficulty:
-            row.difficulty || 'medium'
+            row.difficulty || 'medium',
+
+          // The workspace keeps its existing type shape.
+          // These values contain no model-answer data.
+          answer_framework: null,
+          key_points: null,
+          introduction_hint: null,
+          conclusion_hint: null,
+          framework_image_paths: []
         } as Item;
       });
 
@@ -321,10 +336,11 @@ export function MainsPracticePage() {
       );
 
       setItems(
-        [...cse, ...other].sort((a, b) =>
-          (b.created_at || '').localeCompare(
-            a.created_at || ''
-          )
+        [...cse, ...other].sort(
+          (a, b) =>
+            (b.created_at || '').localeCompare(
+              a.created_at || ''
+            )
         )
       );
     } catch (reason) {
@@ -390,7 +406,10 @@ export function MainsPracticePage() {
   );
 
   const papers = useMemo(
-    () => choices(narrowed.map(q => q.paper_name)),
+    () =>
+      choices(
+        narrowed.map(q => q.paper_name)
+      ),
     [narrowed]
   );
 
@@ -434,12 +453,18 @@ export function MainsPracticePage() {
   );
 
   const marksChoices = useMemo(
-    () => choices(narrowed.map(q => q.marks)),
+    () =>
+      choices(
+        narrowed.map(q => q.marks)
+      ),
     [narrowed]
   );
 
   const yearChoices = useMemo(
-    () => choices(narrowed.map(q => q.pyq_year)),
+    () =>
+      choices(
+        narrowed.map(q => q.pyq_year)
+      ),
     [narrowed]
   );
 
@@ -582,51 +607,10 @@ export function MainsPracticePage() {
     });
   }
 
-  // Retrieve previously saved diagrams for PYQ questions.
-  async function answerPyq(
+  // PYQ solution data is no longer fetched here.
+  function answerPyq(
     q: MainsPyqArchiveQuestion
   ) {
-    if (!supabase) {
-      window.alert(
-        'Database connection is unavailable.'
-      );
-      return;
-    }
-
-    const {
-      data,
-      error: readError
-    } = await supabase
-      .from('mains_questions')
-      .select('framework_image_paths')
-      .eq('id', q.id)
-      .eq('status', 'published')
-      .maybeSingle();
-
-    if (readError) {
-      window.alert(
-        'Unable to load answer diagrams: ' +
-          readError.message
-      );
-      return;
-    }
-
-    if (!data) {
-      window.alert(
-        'This question is no longer published.'
-      );
-      return;
-    }
-
-    const imagePaths: string[] =
-      Array.isArray(data.framework_image_paths)
-        ? data.framework_image_paths.filter(
-            (path: unknown): path is string =>
-              typeof path === 'string' &&
-              path.trim() !== ''
-          )
-        : [];
-
     setSelected({
       id: q.id,
       question: q.question,
@@ -640,11 +624,11 @@ export function MainsPracticePage() {
       directive: q.directive,
       marks: q.marks,
       word_limit: q.word_limit,
-      answer_framework: q.answer_framework,
-      key_points: q.key_points,
-      introduction_hint: q.introduction_hint,
-      conclusion_hint: q.conclusion_hint,
-      framework_image_paths: imagePaths,
+      answer_framework: null,
+      key_points: null,
+      introduction_hint: null,
+      conclusion_hint: null,
+      framework_image_paths: [],
       source: q.source,
       source_url: q.source_url
     });
@@ -673,7 +657,10 @@ export function MainsPracticePage() {
 
       <section
         className="panel"
-        style={{ marginBottom: 16, padding: 12 }}
+        style={{
+          marginBottom: 16,
+          padding: 12
+        }}
       >
         <div
           style={{
@@ -951,7 +938,8 @@ export function MainsPracticePage() {
               <div
                 style={{
                   display: 'flex',
-                  justifyContent: 'space-between',
+                  justifyContent:
+                    'space-between',
                   flexWrap: 'wrap',
                   gap: 12
                 }}
@@ -1015,12 +1003,12 @@ export function MainsPracticePage() {
                       q.difficulty
                     ]
                       .filter(Boolean)
-                      .map((text, i) => (
+                      .map((value, i) => (
                         <span
-                          className="tag"
                           key={i}
+                          className="tag"
                         >
-                          {text}
+                          {value}
                         </span>
                       ))}
                   </div>
@@ -1032,12 +1020,6 @@ export function MainsPracticePage() {
                         {q.gs_relevance_papers.join(', ')}
                       </span>
                     )}
-
-                  {q.framework_image_paths.length > 0 && (
-                    <span className="tag">
-                      Visual answer framework available
-                    </span>
-                  )}
 
                   <h3
                     style={{
@@ -1061,8 +1043,8 @@ export function MainsPracticePage() {
                     <div className="tag-row">
                       {q.tags.map(tag => (
                         <span
-                          className="tag"
                           key={tag}
+                          className="tag"
                         >
                           {tag}
                         </span>
@@ -1094,7 +1076,9 @@ export function MainsPracticePage() {
                       className="secondary-btn"
                       onClick={() =>
                         setExpanded(
-                          expanded === q.id ? null : q.id
+                          expanded === q.id
+                            ? null
+                            : q.id
                         )
                       }
                     >
@@ -1135,10 +1119,10 @@ export function MainsPracticePage() {
                           marginTop: 12
                         }}
                       >
-                        Complete and submit your answer to view
-                        the suggested introduction, answer
-                        framework, key points, conclusion
-                        and diagrams.
+                        Complete and submit your answer
+                        to view the suggested introduction,
+                        answer framework, key points,
+                        conclusion and diagrams.
                       </p>
                     </div>
                   )}
