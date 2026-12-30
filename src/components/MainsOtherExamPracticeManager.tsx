@@ -3,7 +3,6 @@ import { supabase } from '../lib/supabase';
 import { normalizeMainsQuestionText } from '../lib/mainsQuestionDuplicate';
 import {
   createMainsFrameworkImageUrls,
-  removeMainsFrameworkImages,
   uploadMainsFrameworkImages
 } from '../lib/mainsImages';
 import { StudentNoteImagePicker } from './StudentNoteImagePicker';
@@ -37,11 +36,6 @@ type StoredQuestion = {
   marks: number | null;
   word_limit: number | null;
   pyq_year: number | null;
-  answer_framework: string | null;
-  key_points: string | null;
-  introduction_hint: string | null;
-  conclusion_hint: string | null;
-  framework_image_paths: string[] | null;
   source: string | null;
   source_url: string | null;
   tags: string[] | null;
@@ -96,8 +90,7 @@ const EDIT_SELECT = `id, question, question_type, section_type,
   exam_authority, exam_name, state_name, paper_name, gs_paper,
   optional_subject, optional_paper, gs_relevance_papers, subject,
   topic, syllabus_link, directive, marks, word_limit, pyq_year,
-  answer_framework, key_points, introduction_hint, conclusion_hint,
-  framework_image_paths, source, source_url, tags, difficulty, status,
+   source, source_url, tags, difficulty, status,
   updated_at`;
 
 function errorMessage(value: unknown): string {
@@ -153,7 +146,6 @@ export function MainsOtherExamPracticeManager() {
   const [conclusionHint, setConclusionHint] = useState('');
   const [pendingImages, setPendingImages] = useState<PendingNoteImage[]>([]);
   const [savedImagePaths, setSavedImagePaths] = useState<string[]>([]);
-  const [originalImagePaths, setOriginalImagePaths] = useState<string[]>([]);
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
   const [source, setSource] = useState('');
   const [sourceUrl, setSourceUrl] = useState('');
@@ -218,7 +210,6 @@ export function MainsOtherExamPracticeManager() {
     setConclusionHint('');
     clearPending();
     setSavedImagePaths([]);
-    setOriginalImagePaths([]);
     setImageUrls({});
     setSource('');
     setSourceUrl('');
@@ -344,10 +335,6 @@ export function MainsOtherExamPracticeManager() {
         marks: parsedMarks,
         word_limit: parsedWords,
         pyq_year: questionType === 'pyq' ? parsedYear : null,
-        answer_framework: answerFramework.trim() || null,
-        key_points: keyPoints.trim() || null,
-        introduction_hint: introductionHint.trim() || null,
-        conclusion_hint: conclusionHint.trim() || null,
         source: source.trim() || `${resolvedAuthority} • ${examName.trim()}`,
         source_url: sourceUrl.trim() || null,
         tags: Array.from(new Set(tagValues)),
@@ -357,29 +344,22 @@ export function MainsOtherExamPracticeManager() {
       const wasEditing = Boolean(editingId);
       const result = editingId
         ? await supabase.from('mains_questions').update({
-          ...payload, framework_image_paths: savedImagePaths
+          ...payload
         }).eq('id', editingId).select('id').single()
         : await supabase.from('mains_questions').insert({
-          ...payload, framework_image_paths: [], created_by: auth.user.id
+          ...payload, created_by: auth.user.id
         }).select('id').single();
       if (result.error || !result.data) throw result.error || new Error('Database save failed.');
       rowSaved = true;
       const id = String(result.data.id);
       savedQuestionId = id;
-      const toDelete = originalImagePaths.filter(p => !savedImagePaths.includes(p));
       if (pendingImages.length) {
         uploadedPaths = await uploadMainsFrameworkImages({
           questionId: id, files: pendingImages.map(p => p.file)
         });
-        const { error: imageError } = await supabase.from('mains_questions')
-          .update({ framework_image_paths: [...savedImagePaths, ...uploadedPaths] })
-          .eq('id', id);
-        if (imageError) throw imageError;
-        uploadedLinked = true;
       }
 
-      // Transitional dual write: keep legacy fields intact for existing
-      // student pages while also saving the protected solution copy.
+      // Store answers exclusively in the protected solutions table.
       await saveMainsSolution({
         question_id: id,
         answer_framework: answerFramework.trim() || null,
@@ -389,22 +369,15 @@ export function MainsOtherExamPracticeManager() {
         framework_image_paths: [...savedImagePaths, ...uploadedPaths]
       });
 
-      // Delete removed images only after both saves succeed.
-      let cleanupWarning = '';
-      if (toDelete.length) {
-        try { await removeMainsFrameworkImages(toDelete); }
-        catch (err) { cleanupWarning = ` Old image cleanup: ${errorMessage(err)}`; }
-      }
+      uploadedLinked = true;
+      // Defer physical image deletion until legacy references are retired.
       clearQuestionForm();
       await loadRecent();
-      setMessage((wasEditing ? 'Question updated successfully.' : 'Question saved successfully.') + cleanupWarning);
+      setMessage((wasEditing ? 'Question updated successfully.' : 'Question saved successfully.'));
     } catch (err) {
       // Do not remove uploaded images once database paths link to them.
       // They must remain available if protected-answer syncing fails.
-      if (uploadedPaths.length && !uploadedLinked) {
-        try { await removeMainsFrameworkImages(uploadedPaths); }
-        catch (cleanupError) { console.error('Upload rollback failed', cleanupError); }
-      }
+      // Keep uploaded objects on uncertain save failure; reconcile later.
       if (rowSaved) {
         // Keep the form in edit mode, so retry updates the saved question
         // without creating a duplicate or uploading the same image twice.
@@ -467,7 +440,6 @@ export function MainsOtherExamPracticeManager() {
     clearPending();
     const paths = solution.framework_image_paths;
     setSavedImagePaths(paths);
-    setOriginalImagePaths(paths);
     setImageUrls({});
     setSource(item.source || '');
     setSourceUrl(item.source_url || '');
