@@ -6,7 +6,10 @@ import { supabase } from '../lib/supabase';
 import { EditorialPrelimsBulkImport } from './EditorialPrelimsBulkImport';
 
 import { EditorialQuestionReview } from './EditorialQuestionReview';
+
 import { EditorialMainsBulkImport } from './EditorialMainsBulkImport';
+import { EditorialMainsQuestionReview } from './EditorialMainsQuestionReview';
+
 
 
 
@@ -304,13 +307,16 @@ export function EditorialQuestionManager({
   
 
 
+
 const [questionWorkspace, setQuestionWorkspace] =
   useState<
     'manual' |
     'bulk-prelims' |
     'bulk-mains' |
-    'review'
+    'review' |
+    'review-mains'
   >('manual');
+
 
 
 
@@ -962,6 +968,41 @@ const [questionWorkspace, setQuestionWorkspace] =
     }
   }
 
+if (questionWorkspace === 'review-mains') {
+  return (
+    <section style={panelStyle}>
+
+      <span className="eyebrow">
+        UPSC STUDY HUB
+      </span>
+
+      <h2>Editorial Practice Studio</h2>
+
+      <div style={rowStyle}>
+
+        <button
+          type="button"
+          className="secondary-btn"
+          onClick={() =>
+            setQuestionWorkspace('manual')
+          }
+        >
+          Back to Manual Question Creation
+        </button>
+
+      </div>
+
+      <EditorialMainsQuestionReview
+        key={editorialId}
+        editorialId={editorialId}
+        editorialTitle={editorialTitle}
+        onSaved={onSaved}
+      />
+
+    </section>
+  );
+}
+
 if (questionWorkspace === 'bulk-mains') {
   return (
     <section style={panelStyle}>
@@ -1140,8 +1181,25 @@ if (questionWorkspace === 'bulk-prelims') {
       setQuestionWorkspace('review')
     }
   >
-    Review Linked Questions
+  
+    Review Prelims Questions
   </button>
+
+  <button
+    type="button"
+    className="secondary-btn"
+    disabled={
+      busy ||
+      !editorialId ||
+      Boolean(pendingId)
+    }
+    onClick={() =>
+      setQuestionWorkspace('review-mains')
+    }
+  >
+    Review Mains Questions
+  </button>
+
 
 </div>
 
