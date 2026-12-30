@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import { supabase } from '../lib/supabase';
 import { MathText } from './MathText';
 import { EditorialQuestionManager } from './EditorialQuestionManager';
+import { EditorialBulkImport } from './EditorialBulkImport';
 
 type Status = 'draft' | 'review' | 'published' | 'archived';
 
@@ -1147,15 +1148,18 @@ export function EditorialManager() {
     check => form.quality_checklist[check]
   ).length;
 
-  const tabs = [
-    'Basic Details',
-    'Editorial Analysis',
-    'Value Addition',
-    'Exam Enrichment',
-    'Sources & Practice',
-    'Review & Publish',
-    'Editorial Library'
-  ];
+  
+const tabs = [
+  'Basic Details',
+  'Editorial Analysis',
+  'Value Addition',
+  'Exam Enrichment',
+  'Sources & Practice',
+  'Review & Publish',
+  'Bulk JSON Import',
+  'Editorial Library'
+];
+
 
   const activeGroup = groups.find(
     group => group.title === tab
@@ -2095,7 +2099,19 @@ export function EditorialManager() {
             EDITORIAL LIBRARY
             ====================================== */}
 
-        {tab === 'Editorial Library' && (
+      
+{/* BULK JSON EDITORIAL IMPORT */}
+
+{tab === 'Bulk JSON Import' && (
+  <EditorialBulkImport
+    onImported={async () => {
+      await loadLibrary();
+    }}
+  />
+)}
+
+{tab === 'Editorial Library' && (
+
           <section style={panelStyle}>
 
             <h3>Editorial Library</h3>
@@ -2170,7 +2186,10 @@ export function EditorialManager() {
             LIVE STUDENT PREVIEW
             ====================================== */}
 
-        {tab !== 'Editorial Library' && (
+       
+{tab !== 'Editorial Library' &&
+ tab !== 'Bulk JSON Import' && (
+
           <>
             <div style={panelStyle}>
 
