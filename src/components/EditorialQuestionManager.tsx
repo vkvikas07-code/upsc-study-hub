@@ -4,7 +4,10 @@ import type { CSSProperties } from 'react';
 import { supabase } from '../lib/supabase';
 
 import { EditorialPrelimsBulkImport } from './EditorialPrelimsBulkImport';
+
 import { EditorialQuestionReview } from './EditorialQuestionReview';
+import { EditorialMainsBulkImport } from './EditorialMainsBulkImport';
+
 
 
 
@@ -300,8 +303,15 @@ export function EditorialQuestionManager({
     useState<Mode>('prelims');
   
 
+
 const [questionWorkspace, setQuestionWorkspace] =
-  useState<'manual' | 'bulk-prelims' | 'review'>('manual');
+  useState<
+    'manual' |
+    'bulk-prelims' |
+    'bulk-mains' |
+    'review'
+  >('manual');
+
 
 
 
@@ -952,6 +962,42 @@ const [questionWorkspace, setQuestionWorkspace] =
     }
   }
 
+if (questionWorkspace === 'bulk-mains') {
+  return (
+    <section style={panelStyle}>
+
+      <span className="eyebrow">
+        UPSC STUDY HUB
+      </span>
+
+      <h2>Editorial Practice Studio</h2>
+
+      <div style={rowStyle}>
+
+        <button
+          type="button"
+          className="secondary-btn"
+          onClick={() =>
+            setQuestionWorkspace('manual')
+          }
+        >
+          Back to Manual Question Creation
+        </button>
+
+      </div>
+
+      <EditorialMainsBulkImport
+        key={editorialId}
+        editorialId={editorialId}
+        editorialTitle={editorialTitle}
+        editorialStatus="draft"
+        onImported={onSaved}
+      />
+
+    </section>
+  );
+}
+
 if (questionWorkspace === 'review') {
   return (
     <section style={panelStyle}>
@@ -1062,8 +1108,25 @@ if (questionWorkspace === 'bulk-prelims') {
     }
   >
    
+  
     Bulk Prelims JSON Import
   </button>
+
+  <button
+    type="button"
+    className="secondary-btn"
+    disabled={
+      busy ||
+      !editorialId ||
+      Boolean(pendingId)
+    }
+    onClick={() =>
+      setQuestionWorkspace('bulk-mains')
+    }
+  >
+    Bulk Mains JSON Import
+  </button>
+
 
   <button
     type="button"
