@@ -6,7 +6,6 @@ import { StudentNoteImagePicker } from './StudentNoteImagePicker';
 import type { PendingNoteImage } from './StudentNoteImagePicker';
 import {
   createMainsFrameworkImageUrls,
-  removeMainsFrameworkImages,
   uploadMainsFrameworkImages
 } from '../lib/mainsImages';
 import { MainsStudentPreview } from './MainsStudentPreview';
@@ -26,7 +25,6 @@ type Question = {
   gs_relevance_papers: string[] | null; subject: string; topic: string | null;
   syllabus_link: string | null; directive: string | null; marks: number | null;
   word_limit: number | null; pyq_year: number | null;
-  framework_image_paths: string[] | null;
   source: string | null; source_url: string | null; tags: string[] | null;
   difficulty: Difficulty; status: Status; created_at: string;
 };
@@ -100,7 +98,7 @@ const OPTIONALS = [
 const SELECT = `id,question,question_type,section_type,exam_authority,exam_name,state_name,
   paper_name,gs_paper,optional_subject,optional_paper,gs_relevance_papers,
   subject,topic,syllabus_link,directive,marks,word_limit,pyq_year,
-  framework_image_paths,source,source_url,tags,difficulty,status,created_at`;
+  source,source_url,tags,difficulty,status,created_at`;
 const PAGE_SIZE = 500;
 const MAX_IMAGES = 6;
 
@@ -271,22 +269,16 @@ export function MainsQuestionManager() {
         subject, topic: form.topic.trim() || null, syllabus_link: form.syllabus.trim() || null,
         directive: form.directive || null, marks, word_limit: words,
         pyq_year: form.questionType === 'pyq' ? year : null,
-        answer_framework: form.framework.trim() || null,
-        key_points: form.keyPoints.trim() || null,
-        introduction_hint: form.introduction.trim() || null,
-        conclusion_hint: form.conclusion.trim() || null,
         source: form.source.trim() || null, source_url: form.sourceUrl.trim() || null,
         tags: form.tags.split(',').map(tag => tag.trim()).filter(Boolean),
         difficulty: form.difficulty, status: form.status,
         updated_at: new Date().toISOString()
       };
-      const originalPaths = editingId
-        ? list(questions.find(item => item.id === editingId)?.framework_image_paths) : [];
       const result = editingId
-        ? await supabase.from('mains_questions').update({ ...payload, framework_image_paths: savedPaths })
+        ? await supabase.from('mains_questions').update(payload)
             .eq('id', editingId).select('id').single()
         : await supabase.from('mains_questions').insert({ ...payload,
-            framework_image_paths: [], created_by: auth.user.id }).select('id').single();
+            created_by: auth.user.id }).select('id').single();
       if (result.error || !result.data) throw result.error || new Error('Database save failed.');
       rowSaved = true;
       const id = String(result.data.id);
@@ -294,15 +286,9 @@ export function MainsQuestionManager() {
       if (pendingImages.length) {
         uploaded = await uploadMainsFrameworkImages({ questionId: id,
           files: pendingImages.map(image => image.file) });
-        const { error } = await supabase.from('mains_questions')
-          .update({ framework_image_paths: [...savedPaths, ...uploaded] }).eq('id', id);
-        if (error) throw error;
-        uploadedLinked = true;
       }
 
-      // Stage 8B: keep the legacy fields temporarily for the current
-      // student pages, but also persist the protected solution copy.
-      // Both sources stay aligned until the student migration is complete.
+      // Store answers exclusively in the protected solutions table.
       await saveMainsSolution({
         question_id: id,
         answer_framework: form.framework.trim() || null,
@@ -312,21 +298,14 @@ export function MainsQuestionManager() {
         framework_image_paths: [...savedPaths, ...uploaded]
       });
 
-      const removed = originalPaths.filter(path => !savedPaths.includes(path));
-      let warning = '';
-      if (removed.length) {
-        try { await removeMainsFrameworkImages(removed); }
-        catch (error) { warning = ` Image cleanup warning: ${errorText(error)}`; }
-      }
+      uploadedLinked = true;
+      // Defer physical image deletion until legacy references are retired.
       resetForm(); await loadQuestions();
-      setMessage((wasEditing ? 'Question updated.' : 'Question created.') + warning);
+      setMessage((wasEditing ? 'Question updated.' : 'Question created.'));
     } catch (error) {
       // Do not delete uploaded files that are already linked to the row.
       // Doing so would break its saved images on a solution-sync error.
-      if (uploaded.length && !uploadedLinked) {
-        try { await removeMainsFrameworkImages(uploaded); }
-        catch (cleanupError) { console.error(cleanupError); }
-      }
+      // Keep uploaded objects on uncertain save failure; reconcile later.
       if (rowSaved) {
         // Keep this form in edit mode so a failed secure write can be retried
         // without creating a duplicate question or reuploading linked files.
@@ -394,10 +373,6 @@ export function MainsQuestionManager() {
     if (!supabase || !window.confirm('Permanently delete this question?')) return;
     const { error } = await supabase.from('mains_questions').delete().eq('id', item.id);
     if (error) { setMessage(error.message); return; }
-    if (list(item.framework_image_paths).length) {
-      try { await removeMainsFrameworkImages(list(item.framework_image_paths)); }
-      catch (error) { setMessage('Question deleted, but image cleanup failed: ' + errorText(error)); }
-    }
     if (editingId === item.id) resetForm();
     await loadQuestions();
   }
@@ -702,7 +677,6 @@ export function MainsQuestionManager() {
             <span className="tag">{item.status}</span>
             {list(item.gs_relevance_papers).length > 0 &&
               <span className="tag">Also relevant to: {list(item.gs_relevance_papers).join(', ')}</span>}
-            {list(item.framework_image_paths).length > 0 && <span className="tag">Visual framework available</span>}
           </div>
           <p>{item.subject}{item.topic ? ` · ${item.topic}` : ''}</p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
