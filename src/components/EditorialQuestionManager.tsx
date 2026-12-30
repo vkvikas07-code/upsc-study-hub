@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { supabase } from '../lib/supabase';
+import { EditorialPrelimsBulkImport } from './EditorialPrelimsBulkImport';
+
 
 type Props = {
   editorialId: string;
@@ -293,6 +295,10 @@ export function EditorialQuestionManager({
 }: Props) {
   const [mode, setMode] =
     useState<Mode>('prelims');
+  
+const [questionWorkspace, setQuestionWorkspace] =
+  useState<'manual' | 'bulk-prelims'>('manual');
+
 
   const [question, setQuestion] = useState('');
 
@@ -941,6 +947,7 @@ export function EditorialQuestionManager({
     }
   }
 
+if (questionWorkspace === 'bulk-prelims') {
   return (
     <section style={panelStyle}>
 
@@ -949,6 +956,76 @@ export function EditorialQuestionManager({
       </span>
 
       <h2>Editorial Practice Studio</h2>
+
+      <div style={rowStyle}>
+
+        <button
+          type="button"
+          className="secondary-btn"
+          onClick={() =>
+            setQuestionWorkspace('manual')
+          }
+        >
+          Back to Manual Question Creation
+        </button>
+
+      </div>
+
+      <EditorialPrelimsBulkImport
+        key={editorialId}
+        editorialId={editorialId}
+        editorialTitle={editorialTitle}
+        onImported={onSaved}
+      />
+
+    </section>
+  );
+}
+
+  return (
+    <section style={panelStyle}>
+
+      <span className="eyebrow">
+        UPSC STUDY HUB
+      </span>
+
+    
+<h2>Editorial Practice Studio</h2>
+
+<div
+  style={{
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginTop: 16,
+    marginBottom: 16
+  }}
+>
+
+  <button
+    type="button"
+    className="primary-btn"
+  >
+    Manual Question Creation
+  </button>
+
+  <button
+    type="button"
+    className="secondary-btn"
+    disabled={
+      busy ||
+      !editorialId ||
+      Boolean(pendingId)
+    }
+    onClick={() =>
+      setQuestionWorkspace('bulk-prelims')
+    }
+  >
+    Bulk Prelims JSON Import
+  </button>
+
+</div>
+
 
       <p>
         Create original UPSC-standard questions
