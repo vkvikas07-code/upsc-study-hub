@@ -4,7 +4,9 @@ import type { CSSProperties } from 'react';
 import { supabase } from '../lib/supabase';
 import { MathText } from './MathText';
 import { EditorialQuestionManager } from './EditorialQuestionManager';
+
 import { EditorialBulkImport } from './EditorialBulkImport';
+import { EditorialMasterBulkImport } from './EditorialMasterBulkImport';
 
 type Status = 'draft' | 'review' | 'published' | 'archived';
 
@@ -1155,9 +1157,11 @@ const tabs = [
   'Value Addition',
   'Exam Enrichment',
   'Sources & Practice',
-  'Review & Publish',
-  'Bulk JSON Import',
-  'Editorial Library'
+  'Review & Publish', 
+'Bulk JSON Import',
+'Unified Master Import',
+'Editorial Library'
+
 ];
 
 
@@ -2100,6 +2104,7 @@ const tabs = [
             ====================================== */}
 
       
+
 {/* BULK JSON EDITORIAL IMPORT */}
 
 {tab === 'Bulk JSON Import' && (
@@ -2110,85 +2115,27 @@ const tabs = [
   />
 )}
 
-{tab === 'Editorial Library' && (
+{/* UNIFIED MASTER EDITORIAL IMPORT */}
 
-          <section style={panelStyle}>
+{tab === 'Unified Master Import' && (
+  <EditorialMasterBulkImport
+    onImported={async () => {
+      await loadLibrary();
+    }}
+  />
+)}
 
-            <h3>Editorial Library</h3>
-
-            <Field
-              label="Search Editorials"
-              value={search}
-              onChange={setSearch}
-            />
-
-            <SelectField
-              label="Status"
-              value={statusFilter}
-              options={[
-                'all',
-                'draft',
-                'review',
-                'published',
-                'archived'
-              ]}
-              onChange={setStatusFilter}
-            />
-
-            <button
-              type="button"
-              className="secondary-btn"
-              onClick={() =>
-                void loadLibrary()
-              }
-            >
-              Refresh Library
-            </button>
-
-            <p>
-              Showing {filteredLibrary.length}
-              {' '}of {library.length}
-              {' '}loaded editorials.
-            </p>
-
-            {filteredLibrary.map(item => (
-              <article
-                key={item.id}
-                style={panelStyle}
-              >
-                <small>
-                  {item.publication_date}
-                  {' · '}{item.subject}
-                  {' · '}{item.status}
-                </small>
-
-                <h3>{item.title}</h3>
-
-                <p>{item.original_headline}</p>
-
-                <button
-                  type="button"
-                  className="primary-btn"
-                  onClick={() =>
-                    void edit(item)
-                  }
-                >
-                  Edit Editorial
-                </button>
-
-              </article>
-            ))}
-
-          </section>
-        )}
 
         {/* ======================================
             LIVE STUDENT PREVIEW
             ====================================== */}
 
        
+
 {tab !== 'Editorial Library' &&
- tab !== 'Bulk JSON Import' && (
+ tab !== 'Bulk JSON Import' &&
+ tab !== 'Unified Master Import' && (
+
 
           <>
             <div style={panelStyle}>
