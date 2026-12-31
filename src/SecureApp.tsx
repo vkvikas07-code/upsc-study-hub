@@ -694,7 +694,9 @@ export default function SecureApp() {
     let pendingTimer:
       number | undefined;
 
-    let receivedAuthEvent = false;
+   let receivedAuthEvent = false;
+
+let currentUserId: string | null = null;
 
 
     function scheduleAccountLoad(
@@ -704,7 +706,26 @@ export default function SecureApp() {
         return;
       }
 
-      const version = ++requestVersion;
+    const nextUserId =
+  nextSession?.user.id ?? null;
+
+// Preserve the current study page when
+// the same user's session is refreshed.
+
+if (
+  nextSession &&
+  currentUserId === nextUserId
+) {
+  setSession(nextSession);
+  return;
+}
+
+// Reset permissions only when the
+// authenticated account changes.
+
+currentUserId = nextUserId;
+
+const version = ++requestVersion;
 
       if (pendingTimer !== undefined) {
         window.clearTimeout(pendingTimer);
