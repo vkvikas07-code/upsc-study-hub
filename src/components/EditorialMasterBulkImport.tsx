@@ -90,7 +90,42 @@ export function EditorialMasterBulkImport({onImported}:{onImported?:()=>void|Pro
  {validation&&([['Validation Errors',validation.errors],['Review Warnings',validation.warnings]] as const).map(([name,items])=>items.length>0&&<div key={name} style={panel}><h3>{name} ({items.length})</h3><ul>{items.map((s,i)=><li key={i}>{s}</li>)}</ul></div>)}
  {data&&<><div style={panel}><h3>Import Summary</h3><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{( [['Editorials',t.editorials],['Sources',t.sources],['Prelims MCQs',t.prelims],['Mains Questions',t.mains]] as [string,number][]).map(([name,count])=><div key={name} style={panel}>{name}<h2>{count}</h2></div>)}</div><p>Database duplicate checking occurs during transactional import.</p></div>
  <div style={panel}><h3>Complete Content Preview</h3>{btn(showAnswers?'Hide Answers':'Show Answers',()=>setShowAnswers(x=>!x))}{data.editorials.map((e,i)=><details key={i} style={panel}><summary>{i+1}. {str(e.title)}</summary><p>{str(e.subject)} · {str(e.publication_date)} · {list(e.gs_papers).join(', ')}</p><p>Original headline: {str(e.original_headline)}</p><p>Syllabus: {str(e.syllabus_link)}</p>{analysis.map(k=>str(e[k])&&<details key={k} style={panel}><summary>{label(k)}</summary><p style={prose}>{str(e[k])}</p></details>)}<h4>Source References</h4>{objects(e.sources).map((s,j)=><div key={j} style={panel}><strong>{str(s.source_name)}</strong><p>{str(s.original_headline)}</p>{url(s.source_url)&&<a href={str(s.source_url)} target="_blank" rel="noopener noreferrer">Open Source</a>}<p>{s.is_primary===true?'Primary':'Supporting'} source · Verification pending</p></div>)}<h4>Prelims Practice Questions</h4>{objects(e.prelims_questions).map((q,j)=><div key={j} style={panel}><strong style={prose}>Q{j+1}. {str(q.question)}</strong>{list(q.options).map((o,k)=><p key={k} style={{...prose,color:showAnswers&&q.correct_index===k?'#86efac':undefined}}>{String.fromCharCode(65+k)}. {str(o)}</p>)}{showAnswers&&<p style={prose}>Explanation: {str(q.explanation)}</p>}<p>Difficulty: {str(q.difficulty)||'medium'}</p><p>{str(q.relevance_note)}</p></div>)}<h4>Mains Practice Questions</h4>{objects(e.mains_questions).map((q,j)=><div key={j} style={panel}><strong style={prose}>Q{j+1}. {str(q.question)}</strong><p>{str(q.gs_paper)} · {String(q.marks)} marks · {String(q.word_limit??(q.marks===15?250:150))} words</p>{showAnswers&&['answer_framework','key_points','introduction_hint','conclusion_hint'].map(k=><div key={k}><strong>{label(k)}</strong><p style={prose}>{str(q[k])}</p></div>)}<p>{str(q.relevance_note)}</p></div>)}</details>)}</div>
- <div style={panel}><h3>Review and Import</h3><p>All records remain drafts. Sources require manual verification.</p><label><input type="checkbox" checked={reviewed} disabled={busy||!!result} onChange={e=>setReviewed(e.target.checked)}/> I have reviewed the content and warnings.</label><div><button type="button" className="primary-btn" disabled={busy||!reviewed||!!result} onClick={()=>void importPackage()}>{busy?'Importing...':result?'Package Imported':'Import Complete Editorial Package'}</button></div></div></>}
+ <div style={panel}><h3>Review and Import</h3><p>All records remain drafts. Sources require manual verification.</p>
+<label
+  style={{
+    display: 'flex',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    gap: '10px',
+    marginTop: '16px',
+    marginBottom: '16px',
+    cursor: 'pointer',
+    width: '100%',
+  }}
+>
+  <input
+    type="checkbox"
+    checked={reviewed}
+    disabled={busy || !!result}
+    onChange={e => setReviewed(e.target.checked)}
+    style={{
+      width: '18px',
+      height: '18px',
+      minWidth: '18px',
+      flexShrink: 0,
+      margin: 0,
+      padding: 0,
+      accentColor: '#14b8a6',
+      cursor: 'pointer',
+    }}
+  />
+
+  <span style={{ lineHeight: 1.5 }}>
+    I have reviewed the content and warnings.
+  </span>
+</label>
+<div><button type="button" className="primary-btn" disabled={busy||!reviewed||!!result} onClick={()=>void importPackage()}>{busy?'Importing...':result?'Package Imported':'Import Complete Editorial Package'}</button></div></div></>}
  {result&&<div style={panel}><h3>Server Import Report</h3>{['editorials_imported','sources_imported','prelims_imported','mains_imported','status'].map(k=><p key={k}>{label(k)}: {String(result[k]??'')}</p>)}{btn('Download Import Report',()=>download('editorial-master-import-report.json',result))}</div>}</section>;
 }
 export default EditorialMasterBulkImport;
