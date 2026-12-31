@@ -1,10 +1,7 @@
 
-import {
-  useEffect,
-  useState
-} from 'react';
-
+import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
+
 import { IonApp } from '@ionic/react';
 import type { Session } from '@supabase/supabase-js';
 
@@ -37,6 +34,8 @@ import type {
 } from './types';
 
 
+/* APPLICATION TYPES */
+
 type PracticeMode =
   | 'prelims'
   | 'tests'
@@ -64,6 +63,8 @@ type UserProfile = {
   accessPlan: AccessPlan;
 };
 
+
+/* DEFAULT DAILY TASKS */
 
 const defaultTasks: DailyTask[] = [
   {
@@ -109,6 +110,7 @@ function getTaskStorageKey(day: string) {
   return `upsc_tasks_${day}`;
 }
 
+
 function loadTasksForDay(
   day: string
 ): DailyTask[] {
@@ -151,6 +153,7 @@ function loadTasksForDay(
   }
 }
 
+
 function saveLocalTasks(
   day: string,
   tasks: DailyTask[]
@@ -181,6 +184,7 @@ function normalizeRole(
   return 'student';
 }
 
+
 function normalizeLearnerStatus(
   value: unknown
 ): LearnerStatus {
@@ -188,6 +192,7 @@ function normalizeLearnerStatus(
     ? 'serious'
     : 'basic';
 }
+
 
 function normalizeAccessPlan(
   value: unknown
@@ -202,6 +207,7 @@ function normalizeAccessPlan(
 
   return 'preview';
 }
+
 
 function getFallbackName(
   session: Session
@@ -690,6 +696,7 @@ export default function SecureApp() {
 
     let receivedAuthEvent = false;
 
+
     function scheduleAccountLoad(
       nextSession: Session | null
     ) {
@@ -732,6 +739,7 @@ export default function SecureApp() {
         0
       );
     }
+
 
     async function loadAccount(
       nextSession: Session,
@@ -833,6 +841,7 @@ export default function SecureApp() {
       }
     }
 
+
     const {
       data: authListener
     } = safeClient.auth.onAuthStateChange(
@@ -842,6 +851,7 @@ export default function SecureApp() {
         scheduleAccountLoad(nextSession);
       }
     );
+
 
     void safeClient.auth
       .getSession()
@@ -881,6 +891,7 @@ export default function SecureApp() {
         scheduleAccountLoad(null);
       });
 
+
     return () => {
       mounted = false;
       requestVersion++;
@@ -891,6 +902,7 @@ export default function SecureApp() {
 
       authListener.subscription.unsubscribe();
     };
+
   }, []);
 
 
@@ -912,6 +924,7 @@ export default function SecureApp() {
     const safeUserId = userId;
 
     let cancelled = false;
+
 
     async function loadDailyTasksFromCloud() {
       const localTasks =
@@ -987,6 +1000,7 @@ export default function SecureApp() {
         );
       }
     }
+
 
     void loadDailyTasksFromCloud();
 
@@ -1236,6 +1250,9 @@ export default function SecureApp() {
               margin: '0 auto'
             }}
           >
+
+            {/* PRELIMS MCQ */}
+
             <button
               type="button"
 
@@ -1253,6 +1270,9 @@ export default function SecureApp() {
             >
               Prelims MCQ
             </button>
+
+
+            {/* PRELIMS TEST SERIES */}
 
             <button
               type="button"
@@ -1272,6 +1292,9 @@ export default function SecureApp() {
               Prelims Test Series
             </button>
 
+
+            {/* MAINS ANSWER WRITING */}
+
             <button
               type="button"
 
@@ -1289,8 +1312,12 @@ export default function SecureApp() {
             >
               Mains Answer Writing
             </button>
+
           </div>
         </div>
+
+
+        {/* ACTIVE PRACTICE MODULE */}
 
         {practiceMode === 'prelims' ? (
           <PracticePage />
@@ -1301,6 +1328,7 @@ export default function SecureApp() {
         ) : (
           <MainsPracticePage />
         )}
+
       </>
     );
   }
@@ -1324,6 +1352,7 @@ export default function SecureApp() {
       <>
         <AccountStatusCard
           session={session}
+
           profile={profile}
 
           onSignOut={() => {
@@ -1331,17 +1360,21 @@ export default function SecureApp() {
           }}
         />
 
-       <ProfilePage
-  canAccessAdmin={isEditor}
+        <ProfilePage
+          canAccessAdmin={isEditor}
 
-  onAdmin={() =>
-    navigateMain('admin')
-  }
+          onAdmin={() =>
+            navigateMain('admin')
+          }
 
-  onOpenPractice={
-    openPrelimsPractice
+          onOpenPractice={
+            openPrelimsPractice
+          }
+        />
+
+      </>
+    );
   }
-/>
 
 
   /* PROTECTED ADMIN STUDIO */
