@@ -1,59 +1,24 @@
+
 import {
   useRef,
   useState
 } from 'react';
 
-import {
-  TopBar
-} from '../components/TopBar';
+import type { ReactNode } from 'react';
 
-import {
-  StudyOverview
-} from '../components/StudyOverview';
-
-import {
-  MyPrelimsHistory
-} from '../components/MyPrelimsHistory';
-
-import {
-  MyPrelimsTestHistory
-} from '../components/MyPrelimsTestHistory';
-
-import {
-  MyMainsEvaluations
-} from '../components/MyMainsEvaluations';
-
-import {
-  MySavedPrelimsQuestions
-} from '../components/MySavedPrelimsQuestions';
-
-import {
-  PrelimsNextAction
-} from '../components/PrelimsNextAction';
-
-import {
-  PrelimsPerformanceTrend
-} from '../components/PrelimsPerformanceTrend';
-
-import {
-  PrelimsWeakAreaAnalysis
-} from '../components/PrelimsWeakAreaAnalysis';
-
-import {
-  PrelimsMistakeBook
-} from '../components/PrelimsMistakeBook';
-
-import {
-  PrelimsMistakePractice
-} from '../components/PrelimsMistakePractice';
-
-import {
-  StudyTimeSettings
-} from '../components/StudyTimeSettings';
-
-import {
-  MyNotes
-} from '../components/MyNotes';
+import { TopBar } from '../components/TopBar';
+import { StudyOverview } from '../components/StudyOverview';
+import { MyPrelimsHistory } from '../components/MyPrelimsHistory';
+import { MyPrelimsTestHistory } from '../components/MyPrelimsTestHistory';
+import { MyMainsEvaluations } from '../components/MyMainsEvaluations';
+import { MySavedPrelimsQuestions } from '../components/MySavedPrelimsQuestions';
+import { PrelimsNextAction } from '../components/PrelimsNextAction';
+import { PrelimsPerformanceTrend } from '../components/PrelimsPerformanceTrend';
+import { PrelimsWeakAreaAnalysis } from '../components/PrelimsWeakAreaAnalysis';
+import { PrelimsMistakeBook } from '../components/PrelimsMistakeBook';
+import { PrelimsMistakePractice } from '../components/PrelimsMistakePractice';
+import { StudyTimeSettings } from '../components/StudyTimeSettings';
+import { MyNotes } from '../components/MyNotes';
 
 
 type OpenTool =
@@ -77,23 +42,17 @@ type ToolButtonProps = {
 
 type ProfilePageProps = {
   onAdmin: () => void;
-
   onOpenPractice?: () => void;
+  canAccessAdmin?: boolean;
 };
 
 
 type SectionRef = {
-  current:
-    HTMLDivElement |
-    null;
+  current: HTMLDivElement | null;
 };
 
 
-/*
- * =========================================
- * STUDY TOOL BUTTON
- * =========================================
- */
+/* STUDY TOOL BUTTON */
 
 function StudyToolButton({
   title,
@@ -101,376 +60,236 @@ function StudyToolButton({
   open = false,
   onClick
 }: ToolButtonProps) {
-
   return (
-
     <button
       type="button"
-
-      onClick={
-        onClick
-      }
+      onClick={onClick}
     >
-
       <span
         style={{
-          display:
-            'flex',
-
-          flexDirection:
-            'column',
-
-          alignItems:
-            'flex-start',
-
-          gap:
-            '3px'
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'flex-start',
+          gap: '3px'
         }}
       >
-
-        <strong>
-          {title}
-        </strong>
-
-
-        <small>
-          {subtitle}
-        </small>
-
+        <strong>{title}</strong>
+        <small>{subtitle}</small>
       </span>
-
 
       <span>
-        {
-          open
-            ? '⌃'
-            : '›'
-        }
+        {open ? '⌃' : '›'}
       </span>
-
     </button>
-
   );
 }
 
 
-/*
- * =========================================
- * PROFILE PAGE
- * =========================================
- */
+/* STUDY TOOL SECTION */
+
+function StudyToolSection({
+  sectionRef,
+  children,
+  closeLabel,
+  onClose
+}: {
+  sectionRef: SectionRef;
+  children: ReactNode;
+  closeLabel: string;
+  onClose: () => void;
+}) {
+  return (
+    <div
+      ref={sectionRef}
+      style={{
+        scrollMarginTop: '20px'
+      }}
+    >
+      {children}
+
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'center',
+          marginTop: '12px'
+        }}
+      >
+        <button
+          type="button"
+          className="secondary-btn"
+          onClick={onClose}
+        >
+          {closeLabel}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+
+/* PROFILE PAGE */
 
 export function ProfilePage({
   onAdmin,
-  onOpenPractice
+  onOpenPractice,
+  canAccessAdmin = false
 }: ProfilePageProps) {
 
-  /*
-   * =========================================
-   * OPEN STUDY TOOL
-   * =========================================
-   */
+  /* OPEN STUDY TOOL */
 
-  const [
-    openTool,
-    setOpenTool
-  ] =
-    useState<OpenTool>(
-      null
-    );
+  const [openTool, setOpenTool] =
+    useState<OpenTool>(null);
 
 
-  /*
-   * =========================================
-   * REFERENCES
-   * =========================================
-   */
+  /* REFERENCES */
 
   const studyTimeRef =
-    useRef<HTMLDivElement | null>(
-      null
-    );
-
+    useRef<HTMLDivElement | null>(null);
 
   const notesRef =
-    useRef<HTMLDivElement | null>(
-      null
-    );
-
+    useRef<HTMLDivElement | null>(null);
 
   const performanceTrendRef =
-    useRef<HTMLDivElement | null>(
-      null
-    );
-
+    useRef<HTMLDivElement | null>(null);
 
   const weakAnalysisRef =
-    useRef<HTMLDivElement | null>(
-      null
-    );
-
+    useRef<HTMLDivElement | null>(null);
 
   const mistakeBookRef =
-    useRef<HTMLDivElement | null>(
-      null
-    );
-
+    useRef<HTMLDivElement | null>(null);
 
   const mistakePracticeRef =
-    useRef<HTMLDivElement | null>(
-      null
-    );
-
+    useRef<HTMLDivElement | null>(null);
 
   const revisionBankRef =
-    useRef<HTMLDivElement | null>(
-      null
-    );
-
+    useRef<HTMLDivElement | null>(null);
 
   const prelimsHistoryRef =
-    useRef<HTMLDivElement | null>(
-      null
-    );
-
+    useRef<HTMLDivElement | null>(null);
 
   const testSeriesHistoryRef =
-    useRef<HTMLDivElement | null>(
-      null
-    );
-
+    useRef<HTMLDivElement | null>(null);
 
   const mainsEvaluationRef =
-    useRef<HTMLDivElement | null>(
-      null
-    );
+    useRef<HTMLDivElement | null>(null);
 
 
-  /*
-   * =========================================
-   * SCROLL TO REF
-   * =========================================
-   */
+  /* SCROLL TO SECTION */
 
   function scrollToRef(
-    ref:
-      SectionRef,
-
-    delay =
-      150
+    ref: SectionRef,
+    delay = 150
   ) {
-
-    window.setTimeout(
-      () => {
-
-        ref.current
-          ?.scrollIntoView({
-
-            behavior:
-              'smooth',
-
-            block:
-              'start'
-
-          });
-
-      },
-      delay
-    );
+    window.setTimeout(() => {
+      ref.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+    }, delay);
   }
 
 
-  /*
-   * =========================================
-   * TOGGLE STUDY TOOL
-   * =========================================
-   */
+  /* TOGGLE STUDY TOOL */
 
   function toggleTool(
-    tool:
-      Exclude<
-        OpenTool,
-        null
-      >,
-
-    ref:
-      SectionRef
+    tool: Exclude<OpenTool, null>,
+    ref: SectionRef
   ) {
-
-    if (
-      openTool ===
-      tool
-    ) {
-
-      setOpenTool(
-        null
-      );
-
-
+    if (openTool === tool) {
+      setOpenTool(null);
       return;
     }
 
-
-    setOpenTool(
-      tool
-    );
-
-
-    scrollToRef(
-      ref
-    );
+    setOpenTool(tool);
+    scrollToRef(ref);
   }
 
 
-  /*
-   * =========================================
-   * SMART STUDY ACTIONS
-   * =========================================
-   */
+  /* SMART STUDY ACTIONS */
 
   function openWeakAreas() {
-
-    setOpenTool(
-      'weak'
-    );
-
-
-    scrollToRef(
-      weakAnalysisRef
-    );
+    setOpenTool('weak');
+    scrollToRef(weakAnalysisRef);
   }
-
 
   function openMistakePractice() {
-
-    setOpenTool(
-      'mistakePractice'
-    );
-
-
-    scrollToRef(
-      mistakePracticeRef
-    );
+    setOpenTool('mistakePractice');
+    scrollToRef(mistakePracticeRef);
   }
-
 
   function openRevisionBank() {
-
-    setOpenTool(
-      'revision'
-    );
-
-
-    scrollToRef(
-      revisionBankRef
-    );
+    setOpenTool('revision');
+    scrollToRef(revisionBankRef);
   }
 
-
   function openMainPractice() {
-
     onOpenPractice?.();
   }
 
 
-  /*
-   * =========================================
-   * HISTORY NAVIGATION
-   * =========================================
-   */
+  /* HISTORY NAVIGATION */
 
   function openPrelimsHistory() {
-
-    setOpenTool(
-      null
-    );
-
-
-    scrollToRef(
-      prelimsHistoryRef,
-      100
-    );
+    setOpenTool(null);
+    scrollToRef(prelimsHistoryRef, 100);
   }
-
 
   function openTestSeriesHistory() {
-
-    setOpenTool(
-      null
-    );
-
-
-    scrollToRef(
-      testSeriesHistoryRef,
-      100
-    );
+    setOpenTool(null);
+    scrollToRef(testSeriesHistoryRef, 100);
   }
-
 
   function openMainsEvaluations() {
-
-    setOpenTool(
-      null
-    );
-
-
-    scrollToRef(
-      mainsEvaluationRef,
-      100
-    );
+    setOpenTool(null);
+    scrollToRef(mainsEvaluationRef, 100);
   }
 
 
-  /*
-   * =========================================
-   * RETURN TO TOP
-   * =========================================
-   */
+  /* RETURN TO TOP */
 
   function returnToTop() {
+    const main =
+      document.querySelector('.main-area');
+
+    if (main) {
+      main.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+      });
+    }
 
     window.scrollTo({
-      top:
-        0,
-
-      behavior:
-        'smooth'
+      top: 0,
+      behavior: 'smooth'
     });
   }
 
 
-  /*
-   * =========================================
-   * CLOSE TOOL
-   * =========================================
-   */
+  /* CLOSE STUDY TOOL */
 
   function closeTool() {
-
-    setOpenTool(
-      null
-    );
-
-
+    setOpenTool(null);
     returnToTop();
   }
 
 
-  /*
-   * =========================================
-   * PAGE
-   * =========================================
-   */
+  /* PROTECTED ADMIN NAVIGATION */
+
+  function openAdminStudio() {
+    if (!canAccessAdmin) {
+      return;
+    }
+
+    onAdmin();
+  }
+
+
+  /* PAGE */
 
   return (
+    <div className="page-wrap">
 
-    <div
-      className="page-wrap"
-    >
-
-      {/* =====================================
-          TOP BAR
-      ===================================== */}
+      {/* TOP BAR */}
 
       <TopBar
         title="My Study"
@@ -478,50 +297,33 @@ export function ProfilePage({
       />
 
 
-      {/* =====================================
-          PROFILE
-      ===================================== */}
+      {/* PROFILE CARD */}
 
-      <section
-        className="profile-card"
-      >
+      <section className="profile-card">
 
-        <div
-          className="avatar"
-        >
+        <div className="avatar">
           AS
         </div>
 
-
         <div>
-
-          <h2>
-            Aspirant
-          </h2>
-
+          <h2>Aspirant</h2>
 
           <p>
             UPSC Civil Services Examination
           </p>
-
         </div>
 
       </section>
 
 
-      {/* =====================================
-          STUDY OVERVIEW
-      ===================================== */}
+      {/* STUDY OVERVIEW */}
 
       <StudyOverview />
 
 
-      {/* =====================================
-          SMART NEXT ACTION
-      ===================================== */}
+      {/* SMART NEXT ACTION */}
 
       <PrelimsNextAction
-
         onOpenMistakePractice={
           openMistakePractice
         }
@@ -537,34 +339,24 @@ export function ProfilePage({
         onOpenPractice={
           openMainPractice
         }
-
       />
 
 
-      {/* =====================================
-          STUDY TOOLS
-      ===================================== */}
+      {/* STUDY TOOLS */}
 
       <section
         className="panel"
-
         style={{
-          marginTop:
-            '22px'
+          marginTop: '22px'
         }}
       >
-
-        <span
-          className="eyebrow"
-        >
+        <span className="eyebrow">
           STUDY TOOLS
         </span>
-
 
         <h3>
           My Study Tools
         </h3>
-
 
         <p>
           Create personal notes,
@@ -574,22 +366,16 @@ export function ProfilePage({
         </p>
 
 
-        <div
-          className="settings-list"
-        >
+        <div className="settings-list">
 
-          {/* =================================
-              MY NOTES
-          ================================= */}
+          {/* MY NOTES */}
 
           <StudyToolButton
             title="📝 My Notes"
+
             subtitle="Create, search, organise and revise personal notes"
 
-            open={
-              openTool ===
-              'notes'
-            }
+            open={openTool === 'notes'}
 
             onClick={() =>
               toggleTool(
@@ -600,18 +386,14 @@ export function ProfilePage({
           />
 
 
-          {/* =================================
-              STUDY TIME SETTINGS
-          ================================= */}
+          {/* STUDY TIME SETTINGS */}
 
           <StudyToolButton
             title="⏰ Study Time Settings"
+
             subtitle="Set your Morning, Afternoon and Evening study hours"
 
-            open={
-              openTool ===
-              'studyTime'
-            }
+            open={openTool === 'studyTime'}
 
             onClick={() =>
               toggleTool(
@@ -622,18 +404,14 @@ export function ProfilePage({
           />
 
 
-          {/* =================================
-              PERFORMANCE TREND
-          ================================= */}
+          {/* PERFORMANCE TREND */}
 
           <StudyToolButton
             title="📈 Prelims Performance Trend"
+
             subtitle="Track improvement across attempts"
 
-            open={
-              openTool ===
-              'performance'
-            }
+            open={openTool === 'performance'}
 
             onClick={() =>
               toggleTool(
@@ -644,18 +422,14 @@ export function ProfilePage({
           />
 
 
-          {/* =================================
-              WEAK AREAS
-          ================================= */}
+          {/* WEAK AREAS */}
 
           <StudyToolButton
             title="📊 Prelims Weak Areas"
+
             subtitle="Subject and topic analysis"
 
-            open={
-              openTool ===
-              'weak'
-            }
+            open={openTool === 'weak'}
 
             onClick={() =>
               toggleTool(
@@ -666,18 +440,14 @@ export function ProfilePage({
           />
 
 
-          {/* =================================
-              MISTAKE BOOK
-          ================================= */}
+          {/* MISTAKE BOOK */}
 
           <StudyToolButton
             title="✕ Prelims Mistake Book"
+
             subtitle="Review questions answered incorrectly"
 
-            open={
-              openTool ===
-              'mistakeBook'
-            }
+            open={openTool === 'mistakeBook'}
 
             onClick={() =>
               toggleTool(
@@ -688,18 +458,14 @@ export function ProfilePage({
           />
 
 
-          {/* =================================
-              PRACTICE MISTAKES
-          ================================= */}
+          {/* PRACTICE MISTAKES */}
 
           <StudyToolButton
             title="🎯 Practice Your Mistakes"
+
             subtitle="Reattempt questions you got wrong"
 
-            open={
-              openTool ===
-              'mistakePractice'
-            }
+            open={openTool === 'mistakePractice'}
 
             onClick={() =>
               toggleTool(
@@ -710,18 +476,14 @@ export function ProfilePage({
           />
 
 
-          {/* =================================
-              REVISION BANK
-          ================================= */}
+          {/* REVISION BANK */}
 
           <StudyToolButton
             title="★ Revision Bank"
+
             subtitle="Saved Prelims questions"
 
-            open={
-              openTool ===
-              'revision'
-            }
+            open={openTool === 'revision'}
 
             onClick={() =>
               toggleTool(
@@ -732,51 +494,40 @@ export function ProfilePage({
           />
 
 
-          {/* =================================
-              PRELIMS HISTORY
-          ================================= */}
+          {/* PRELIMS HISTORY */}
 
           <StudyToolButton
             title="Prelims History"
+
             subtitle="Practice and Exam results"
 
-            onClick={
-              openPrelimsHistory
-            }
+            onClick={openPrelimsHistory}
           />
 
 
-          {/* =================================
-              TEST SERIES HISTORY
-          ================================= */}
+          {/* TEST SERIES HISTORY */}
 
           <StudyToolButton
             title="📝 Test Series History"
+
             subtitle="Mock tests, scores and marks"
 
-            onClick={
-              openTestSeriesHistory
-            }
+            onClick={openTestSeriesHistory}
           />
 
 
-          {/* =================================
-              MAINS EVALUATIONS
-          ================================= */}
+          {/* MAINS EVALUATIONS */}
 
           <StudyToolButton
             title="Mains Evaluations"
+
             subtitle="Reviewed answer sheets"
 
-            onClick={
-              openMainsEvaluations
-            }
+            onClick={openMainsEvaluations}
           />
 
 
-          {/* =================================
-              OFFLINE STUDY
-          ================================= */}
+          {/* OFFLINE STUDY */}
 
           <button
             type="button"
@@ -784,524 +535,207 @@ export function ProfilePage({
             title="Coming soon"
 
             style={{
-              opacity:
-                0.55,
-
-              cursor:
-                'not-allowed'
+              opacity: 0.55,
+              cursor: 'not-allowed'
             }}
           >
-
             <span
               style={{
-                display:
-                  'flex',
-
-                flexDirection:
-                  'column',
-
-                alignItems:
-                  'flex-start',
-
-                gap:
-                  '3px'
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'flex-start',
+                gap: '3px'
               }}
             >
-
               <strong>
                 Offline Study
               </strong>
 
-
               <small>
                 Coming soon
               </small>
-
             </span>
 
-
-            <span>
-              ›
-            </span>
-
+            <span>›</span>
           </button>
 
 
-          {/* =================================
-              ADMIN STUDIO
-          ================================= */}
+          {/* ADMIN STUDIO - AUTHORIZED USERS ONLY */}
 
-          <button
-            type="button"
-
-            onClick={
-              onAdmin
-            }
-          >
-
-            <span
-              style={{
-                display:
-                  'flex',
-
-                flexDirection:
-                  'column',
-
-                alignItems:
-                  'flex-start',
-
-                gap:
-                  '3px'
-              }}
+          {canAccessAdmin && (
+            <button
+              type="button"
+              onClick={openAdminStudio}
             >
+              <span
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'flex-start',
+                  gap: '3px'
+                }}
+              >
+                <strong>
+                  Admin Studio
+                </strong>
 
-              <strong>
-                Admin Studio
-              </strong>
+                <small>
+                  Content management
+                </small>
+              </span>
 
-
-              <small>
-                Content management
-              </small>
-
-            </span>
-
-
-            <span>
-              ›
-            </span>
-
-          </button>
+              <span>›</span>
+            </button>
+          )}
 
         </div>
 
       </section>
 
 
-      {/* =====================================
-          MY NOTES
-      ===================================== */}
+      {/* MY NOTES */}
 
-      {openTool ===
-        'notes' && (
+      {openTool === 'notes' && (
+        <StudyToolSection
+          sectionRef={notesRef}
 
-        <div
-          ref={
-            notesRef
-          }
+          closeLabel="Close My Notes"
 
-          style={{
-            scrollMarginTop:
-              '20px'
-          }}
+          onClose={closeTool}
         >
-
           <MyNotes />
-
-
-          <div
-            style={{
-              display:
-                'flex',
-
-              justifyContent:
-                'center',
-
-              marginTop:
-                '12px'
-            }}
-          >
-
-            <button
-              type="button"
-              className="secondary-btn"
-
-              onClick={
-                closeTool
-              }
-            >
-              Close My Notes
-            </button>
-
-          </div>
-
-        </div>
-
+        </StudyToolSection>
       )}
 
 
-      {/* =====================================
-          STUDY TIME SETTINGS
-      ===================================== */}
+      {/* STUDY TIME SETTINGS */}
 
-      {openTool ===
-        'studyTime' && (
+      {openTool === 'studyTime' && (
+        <StudyToolSection
+          sectionRef={studyTimeRef}
 
-        <div
-          ref={
-            studyTimeRef
-          }
+          closeLabel="Close Study Time Settings"
 
-          style={{
-            scrollMarginTop:
-              '20px'
-          }}
+          onClose={closeTool}
         >
-
           <StudyTimeSettings />
-
-
-          <div
-            style={{
-              display:
-                'flex',
-
-              justifyContent:
-                'center',
-
-              marginTop:
-                '12px'
-            }}
-          >
-
-            <button
-              type="button"
-              className="secondary-btn"
-
-              onClick={
-                closeTool
-              }
-            >
-              Close Study Time Settings
-            </button>
-
-          </div>
-
-        </div>
-
+        </StudyToolSection>
       )}
 
 
-      {/* =====================================
-          PERFORMANCE TREND
-      ===================================== */}
+      {/* PERFORMANCE TREND */}
 
-      {openTool ===
-        'performance' && (
+      {openTool === 'performance' && (
+        <StudyToolSection
+          sectionRef={performanceTrendRef}
 
-        <div
-          ref={
-            performanceTrendRef
-          }
+          closeLabel="Close Performance Trend"
 
-          style={{
-            scrollMarginTop:
-              '20px'
-          }}
+          onClose={closeTool}
         >
-
           <PrelimsPerformanceTrend />
-
-
-          <div
-            style={{
-              display:
-                'flex',
-
-              justifyContent:
-                'center',
-
-              marginTop:
-                '12px'
-            }}
-          >
-
-            <button
-              type="button"
-              className="secondary-btn"
-
-              onClick={
-                closeTool
-              }
-            >
-              Close Performance Trend
-            </button>
-
-          </div>
-
-        </div>
-
+        </StudyToolSection>
       )}
 
 
-      {/* =====================================
-          WEAK AREA ANALYSIS
-      ===================================== */}
+      {/* WEAK AREA ANALYSIS */}
 
-      {openTool ===
-        'weak' && (
+      {openTool === 'weak' && (
+        <StudyToolSection
+          sectionRef={weakAnalysisRef}
 
-        <div
-          ref={
-            weakAnalysisRef
-          }
+          closeLabel="Close Weak Area Analysis"
 
-          style={{
-            scrollMarginTop:
-              '20px'
-          }}
+          onClose={closeTool}
         >
-
           <PrelimsWeakAreaAnalysis />
-
-
-          <div
-            style={{
-              display:
-                'flex',
-
-              justifyContent:
-                'center',
-
-              marginTop:
-                '12px'
-            }}
-          >
-
-            <button
-              type="button"
-              className="secondary-btn"
-
-              onClick={
-                closeTool
-              }
-            >
-              Close Weak Area Analysis
-            </button>
-
-          </div>
-
-        </div>
-
+        </StudyToolSection>
       )}
 
 
-      {/* =====================================
-          MISTAKE BOOK
-      ===================================== */}
+      {/* MISTAKE BOOK */}
 
-      {openTool ===
-        'mistakeBook' && (
+      {openTool === 'mistakeBook' && (
+        <StudyToolSection
+          sectionRef={mistakeBookRef}
 
-        <div
-          ref={
-            mistakeBookRef
-          }
+          closeLabel="Close Mistake Book"
 
-          style={{
-            scrollMarginTop:
-              '20px'
-          }}
+          onClose={closeTool}
         >
-
           <PrelimsMistakeBook />
-
-
-          <div
-            style={{
-              display:
-                'flex',
-
-              justifyContent:
-                'center',
-
-              marginTop:
-                '12px'
-            }}
-          >
-
-            <button
-              type="button"
-              className="secondary-btn"
-
-              onClick={
-                closeTool
-              }
-            >
-              Close Mistake Book
-            </button>
-
-          </div>
-
-        </div>
-
+        </StudyToolSection>
       )}
 
 
-      {/* =====================================
-          MISTAKE PRACTICE
-      ===================================== */}
+      {/* MISTAKE PRACTICE */}
 
-      {openTool ===
-        'mistakePractice' && (
+      {openTool === 'mistakePractice' && (
+        <StudyToolSection
+          sectionRef={mistakePracticeRef}
 
-        <div
-          ref={
-            mistakePracticeRef
-          }
+          closeLabel="Close Mistake Practice"
 
-          style={{
-            scrollMarginTop:
-              '20px'
-          }}
+          onClose={closeTool}
         >
-
           <PrelimsMistakePractice />
-
-
-          <div
-            style={{
-              display:
-                'flex',
-
-              justifyContent:
-                'center',
-
-              marginTop:
-                '12px'
-            }}
-          >
-
-            <button
-              type="button"
-              className="secondary-btn"
-
-              onClick={
-                closeTool
-              }
-            >
-              Close Mistake Practice
-            </button>
-
-          </div>
-
-        </div>
-
+        </StudyToolSection>
       )}
 
 
-      {/* =====================================
-          REVISION BANK
-      ===================================== */}
+      {/* REVISION BANK */}
 
-      {openTool ===
-        'revision' && (
+      {openTool === 'revision' && (
+        <StudyToolSection
+          sectionRef={revisionBankRef}
 
-        <div
-          ref={
-            revisionBankRef
-          }
+          closeLabel="Close Revision Bank"
 
-          style={{
-            scrollMarginTop:
-              '20px'
-          }}
+          onClose={closeTool}
         >
-
           <MySavedPrelimsQuestions />
-
-
-          <div
-            style={{
-              display:
-                'flex',
-
-              justifyContent:
-                'center',
-
-              marginTop:
-                '12px'
-            }}
-          >
-
-            <button
-              type="button"
-              className="secondary-btn"
-
-              onClick={
-                closeTool
-              }
-            >
-              Close Revision Bank
-            </button>
-
-          </div>
-
-        </div>
-
+        </StudyToolSection>
       )}
 
 
-      {/* =====================================
-          PRELIMS HISTORY
-      ===================================== */}
+      {/* PRELIMS HISTORY */}
 
       <div
-        ref={
-          prelimsHistoryRef
-        }
+        ref={prelimsHistoryRef}
 
         style={{
-          scrollMarginTop:
-            '20px'
+          scrollMarginTop: '20px'
         }}
       >
-
         <MyPrelimsHistory />
-
       </div>
 
 
-      {/* =====================================
-          TEST SERIES HISTORY
-      ===================================== */}
+      {/* TEST SERIES HISTORY */}
 
       <div
-        ref={
-          testSeriesHistoryRef
-        }
+        ref={testSeriesHistoryRef}
 
         style={{
-          scrollMarginTop:
-            '20px'
+          scrollMarginTop: '20px'
         }}
       >
-
         <MyPrelimsTestHistory />
-
       </div>
 
 
-      {/* =====================================
-          MAINS EVALUATIONS
-      ===================================== */}
+      {/* MAINS EVALUATIONS */}
 
       <div
-        ref={
-          mainsEvaluationRef
-        }
+        ref={mainsEvaluationRef}
 
         style={{
-          scrollMarginTop:
-            '20px'
+          scrollMarginTop: '20px'
         }}
       >
-
         <MyMainsEvaluations />
-
       </div>
 
     </div>
-
   );
 }
