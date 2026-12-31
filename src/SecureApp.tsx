@@ -1331,18 +1331,17 @@ export default function SecureApp() {
           }}
         />
 
-        <ProfilePage
-          onAdmin={() =>
-            navigateMain('admin')
-          }
+       <ProfilePage
+  canAccessAdmin={isEditor}
 
-          onOpenPractice={
-            openPrelimsPractice
-          }
-        />
-      </>
-    );
+  onAdmin={() =>
+    navigateMain('admin')
   }
+
+  onOpenPractice={
+    openPrelimsPractice
+  }
+/>
 
 
   /* PROTECTED ADMIN STUDIO */
