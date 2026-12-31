@@ -1,15 +1,8 @@
-import {
-  useEffect,
-  useRef
-} from 'react';
 
-import type {
-  ReactNode
-} from 'react';
+import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 
-import {
-  IonIcon
-} from '@ionic/react';
+import { IonIcon } from '@ionic/react';
 
 import {
   homeOutline,
@@ -20,19 +13,15 @@ import {
   settingsOutline
 } from 'ionicons/icons';
 
-import type {
-  NavKey
-} from '../types';
+import type { NavKey } from '../types';
 
 import {
   useLanguage,
   type AppLanguage
 } from '../i18n';
 
-
 type NavItem = {
-  key:
-    NavKey;
+  key: NavKey;
 
   labelKey:
     | 'home'
@@ -41,240 +30,123 @@ type NavItem = {
     | 'current'
     | 'me';
 
-  icon:
-    string;
+  icon: string;
 };
 
-
-const items:
-  NavItem[] = [
-
+const items: NavItem[] = [
   {
-    key:
-      'home',
-
-    labelKey:
-      'home',
-
-    icon:
-      homeOutline
+    key: 'home',
+    labelKey: 'home',
+    icon: homeOutline
   },
-
   {
-    key:
-      'learn',
-
-    labelKey:
-      'learn',
-
-    icon:
-      bookOutline
+    key: 'learn',
+    labelKey: 'learn',
+    icon: bookOutline
   },
-
   {
-    key:
-      'practice',
-
-    labelKey:
-      'practice',
-
-    icon:
-      createOutline
+    key: 'practice',
+    labelKey: 'practice',
+    icon: createOutline
   },
-
   {
-    key:
-      'current',
-
-    labelKey:
-      'current',
-
-    icon:
-      newspaperOutline
+    key: 'current',
+    labelKey: 'current',
+    icon: newspaperOutline
   },
-
   {
-    key:
-      'profile',
-
-    labelKey:
-      'me',
-
-    icon:
-      personCircleOutline
+    key: 'profile',
+    labelKey: 'me',
+    icon: personCircleOutline
   }
-
 ];
 
-
-function getScrollKey(
-  active:
-    NavKey
-) {
-
+function getScrollKey(active: NavKey) {
   return `upsc-scroll-${active}`;
 }
 
-
-function readSavedScroll(
-  active:
-    NavKey
-) {
-
+function readSavedScroll(active: NavKey) {
   try {
+    const stored = sessionStorage.getItem(
+      getScrollKey(active)
+    );
 
-    const stored =
-      sessionStorage.getItem(
-        getScrollKey(
-          active
-        )
-      );
-
-
-    if (
-      !stored
-    ) {
-
+    if (!stored) {
       return 0;
     }
 
+    const value = Number(stored);
 
-    const value =
-      Number(
-        stored
-      );
-
-
-    return Number.isFinite(
-      value
-    )
-      ? Math.max(
-          0,
-          value
-        )
+    return Number.isFinite(value)
+      ? Math.max(0, value)
       : 0;
 
   } catch {
-
     return 0;
   }
 }
 
-
 function saveStoredScroll(
-  active:
-    NavKey,
-
-  value:
-    number
+  active: NavKey,
+  value: number
 ) {
-
   try {
-
     sessionStorage.setItem(
-      getScrollKey(
-        active
-      ),
-
+      getScrollKey(active),
       String(
-        Math.max(
-          0,
-          Math.round(
-            value
-          )
-        )
+        Math.max(0, Math.round(value))
       )
     );
-
   } catch {
-
     // Ignore storage errors.
   }
 }
 
-
-function clearStoredScroll(
-  active:
-    NavKey
-) {
-
+function clearStoredScroll(active: NavKey) {
   try {
-
     sessionStorage.removeItem(
-      getScrollKey(
-        active
-      )
+      getScrollKey(active)
     );
-
   } catch {
-
     // Ignore storage errors.
   }
 }
-
 
 function LanguageSelector() {
-
   const {
     language,
     setLanguage,
     t
-  } =
-    useLanguage();
-
+  } = useLanguage();
 
   return (
-
     <div
       style={{
-        marginTop:
-          '18px'
+        marginTop: '18px'
       }}
     >
-
       <small
         style={{
-          display:
-            'block',
-
-          marginBottom:
-            '7px',
-
-          color:
-            '#94a3b8'
+          display: 'block',
+          marginBottom: '7px',
+          color: '#94a3b8'
         }}
       >
-        {
-          t(
-            'language'
-          )
-        }
+        {t('language')}
       </small>
 
-
       <select
-        value={
-          language
-        }
-        onChange={
-          event =>
-            setLanguage(
-              event.target
-                .value as
-                AppLanguage
-            )
-        }
-        aria-label={
-          t(
-            'language'
+        value={language}
+        onChange={event =>
+          setLanguage(
+            event.target.value as AppLanguage
           )
         }
+        aria-label={t('language')}
         style={{
-          width:
-            '100%'
+          width: '100%'
         }}
       >
-
         <option value="en">
           English
         </option>
@@ -286,566 +158,335 @@ function LanguageSelector() {
         <option value="mr">
           मराठी
         </option>
-
       </select>
-
     </div>
-
   );
 }
-
 
 export function Shell({
   active,
   onNavigate,
-  children
+  children,
+  canAccessAdmin = false
 }: {
-  active:
-    NavKey;
+  active: NavKey;
 
-  onNavigate:
-    (
-      key:
-        NavKey
-    ) =>
-      void;
+  onNavigate: (key: NavKey) => void;
 
-  children:
-    ReactNode;
+  children: ReactNode;
+
+  canAccessAdmin?: boolean;
 }) {
-
-  const {
-    t
-  } =
-    useLanguage();
-
+  const { t } = useLanguage();
 
   const mainRef =
-    useRef<
-      HTMLElement |
-      null
-    >(
-      null
-    );
-
+    useRef<HTMLElement | null>(null);
 
   const scrollSaveFrameRef =
-    useRef<
-      number |
-      null
-    >(
-      null
-    );
-
+    useRef<number | null>(null);
 
   const restoreFrameRef =
-    useRef<
-      number |
-      null
-    >(
-      null
-    );
+    useRef<number | null>(null);
 
+  useEffect(() => {
+    const main = mainRef.current;
 
-  useEffect(
-    () => {
+    if (!main) {
+      return;
+    }
 
-      const main =
-        mainRef.current;
+    let disposed = false;
 
+    const restoreSavedPosition = () => {
+      const saved = readSavedScroll(active);
 
-      if (
-        !main
-      ) {
-
+      if (saved <= 0) {
         return;
       }
 
+      if (restoreFrameRef.current !== null) {
+        window.cancelAnimationFrame(
+          restoreFrameRef.current
+        );
+      }
 
-      let disposed =
-        false;
+      restoreFrameRef.current =
+        window.requestAnimationFrame(() => {
+          restoreFrameRef.current = null;
 
-
-      const restoreSavedPosition =
-        () => {
-
-          const saved =
-            readSavedScroll(
-              active
-            );
-
-
-          if (
-            saved <=
-            0
-          ) {
-
+          if (disposed) {
             return;
           }
 
+          const maxScroll = Math.max(
+            0,
+            main.scrollHeight -
+              main.clientHeight
+          );
+
+          main.scrollTop = Math.min(
+            saved,
+            maxScroll
+          );
+        });
+    };
+
+    const handleScroll = () => {
+      if (scrollSaveFrameRef.current !== null) {
+        return;
+      }
+
+      scrollSaveFrameRef.current =
+        window.requestAnimationFrame(() => {
+          scrollSaveFrameRef.current = null;
 
           if (
-            restoreFrameRef.current !==
-            null
+            document.visibilityState !== 'visible'
           ) {
-
-            window.cancelAnimationFrame(
-              restoreFrameRef.current
-            );
-          }
-
-
-          restoreFrameRef.current =
-            window.requestAnimationFrame(
-              () => {
-
-                restoreFrameRef.current =
-                  null;
-
-
-                if (
-                  disposed
-                ) {
-
-                  return;
-                }
-
-
-                const maxScroll =
-                  Math.max(
-                    0,
-
-                    main.scrollHeight -
-                    main.clientHeight
-                  );
-
-
-                main.scrollTop =
-                  Math.min(
-                    saved,
-                    maxScroll
-                  );
-
-              }
-            );
-        };
-
-
-      const handleScroll =
-        () => {
-
-          if (
-            scrollSaveFrameRef.current !==
-            null
-          ) {
-
             return;
           }
-
-
-          scrollSaveFrameRef.current =
-            window.requestAnimationFrame(
-              () => {
-
-                scrollSaveFrameRef.current =
-                  null;
-
-
-                if (
-                  document.visibilityState !==
-                  'visible'
-                ) {
-
-                  return;
-                }
-
-
-                saveStoredScroll(
-                  active,
-                  main.scrollTop
-                );
-
-              }
-            );
-        };
-
-
-      const handleVisibilityChange =
-        () => {
-
-          if (
-            document.visibilityState ===
-            'hidden'
-          ) {
-
-            saveStoredScroll(
-              active,
-              main.scrollTop
-            );
-
-
-            return;
-          }
-
-
-          if (
-            main.scrollTop <=
-            1
-          ) {
-
-            restoreSavedPosition();
-          }
-        };
-
-
-      const handlePageHide =
-        () => {
 
           saveStoredScroll(
             active,
             main.scrollTop
           );
-        };
+        });
+    };
 
+    const handleVisibilityChange = () => {
+      if (
+        document.visibilityState === 'hidden'
+      ) {
+        saveStoredScroll(
+          active,
+          main.scrollTop
+        );
 
-      const handlePageShow =
-        () => {
+        return;
+      }
 
-          if (
-            main.scrollTop <=
-            1
-          ) {
+      if (main.scrollTop <= 1) {
+        restoreSavedPosition();
+      }
+    };
 
-            restoreSavedPosition();
-          }
-        };
+    const handlePageHide = () => {
+      saveStoredScroll(
+        active,
+        main.scrollTop
+      );
+    };
 
+    const handlePageShow = () => {
+      if (main.scrollTop <= 1) {
+        restoreSavedPosition();
+      }
+    };
 
-      main.addEventListener(
+    main.addEventListener(
+      'scroll',
+      handleScroll,
+      {
+        passive: true
+      }
+    );
+
+    document.addEventListener(
+      'visibilitychange',
+      handleVisibilityChange
+    );
+
+    window.addEventListener(
+      'pagehide',
+      handlePageHide
+    );
+
+    window.addEventListener(
+      'pageshow',
+      handlePageShow
+    );
+
+    restoreSavedPosition();
+
+    return () => {
+      disposed = true;
+
+      main.removeEventListener(
         'scroll',
-        handleScroll,
-        {
-          passive:
-            true
-        }
+        handleScroll
       );
 
-
-      document.addEventListener(
+      document.removeEventListener(
         'visibilitychange',
         handleVisibilityChange
       );
 
-
-      window.addEventListener(
+      window.removeEventListener(
         'pagehide',
         handlePageHide
       );
 
-
-      window.addEventListener(
+      window.removeEventListener(
         'pageshow',
         handlePageShow
       );
 
-
-      restoreSavedPosition();
-
-
-      return () => {
-
-        disposed =
-          true;
-
-
-        main.removeEventListener(
-          'scroll',
-          handleScroll
+      if (scrollSaveFrameRef.current !== null) {
+        window.cancelAnimationFrame(
+          scrollSaveFrameRef.current
         );
 
+        scrollSaveFrameRef.current = null;
+      }
 
-        document.removeEventListener(
-          'visibilitychange',
-          handleVisibilityChange
+      if (restoreFrameRef.current !== null) {
+        window.cancelAnimationFrame(
+          restoreFrameRef.current
         );
 
+        restoreFrameRef.current = null;
+      }
+    };
+  }, [active]);
 
-        window.removeEventListener(
-          'pagehide',
-          handlePageHide
-        );
+  function navigate(next: NavKey) {
 
-
-        window.removeEventListener(
-          'pageshow',
-          handlePageShow
-        );
-
-
-        if (
-          scrollSaveFrameRef.current !==
-          null
-        ) {
-
-          window.cancelAnimationFrame(
-            scrollSaveFrameRef.current
-          );
-
-
-          scrollSaveFrameRef.current =
-            null;
-        }
-
-
-        if (
-          restoreFrameRef.current !==
-          null
-        ) {
-
-          window.cancelAnimationFrame(
-            restoreFrameRef.current
-          );
-
-
-          restoreFrameRef.current =
-            null;
-        }
-
-      };
-
-    },
-    [
-      active
-    ]
-  );
-
-
-  function navigate(
-    next:
-      NavKey
-  ) {
-
-    const main =
-      mainRef.current;
-
-
+    // Prevent unauthorized admin navigation.
     if (
-      main
+      next === 'admin' &&
+      !canAccessAdmin
     ) {
+      return;
+    }
 
+    const main = mainRef.current;
+
+    if (main) {
       saveStoredScroll(
         active,
         main.scrollTop
       );
     }
 
+    if (next !== active) {
+      clearStoredScroll(next);
 
-    if (
-      next !==
-      active
-    ) {
-
-      clearStoredScroll(
-        next
-      );
-
-
-      if (
-        main
-      ) {
-
-        main.scrollTop =
-          0;
+      if (main) {
+        main.scrollTop = 0;
       }
     }
 
-
-    onNavigate(
-      next
-    );
+    onNavigate(next);
   }
 
-
   return (
+    <div className="app-shell">
 
-    <div
-      className="app-shell"
-    >
+      {/* Desktop Sidebar */}
 
-      <aside
-        className="desktop-sidebar"
-      >
+      <aside className="desktop-sidebar">
 
-        <div
-          className="brand-block"
-        >
+        <div className="brand-block">
 
-          <div
-            className="brand-mark"
-          >
+          <div className="brand-mark">
             U
           </div>
 
-
           <div>
-
             <strong>
               UPSC Study Hub
             </strong>
 
             <span>
-              {
-                t(
-                  'tagline'
-                )
-              }
+              {t('tagline')}
             </span>
-
           </div>
 
         </div>
 
+        {/* Main Navigation */}
 
         <nav>
+          {items.map(item => (
+            <button
+              key={item.key}
+              type="button"
+              className={
+                active === item.key
+                  ? 'nav-active'
+                  : ''
+              }
+              onClick={() =>
+                navigate(item.key)
+              }
+            >
+              <IonIcon icon={item.icon} />
 
-          {
-            items.map(
-              item => (
-
-                <button
-                  key={
-                    item.key
-                  }
-                  type="button"
-                  className={
-                    active ===
-                    item.key
-                      ? 'nav-active'
-                      : ''
-                  }
-                  onClick={() =>
-                    navigate(
-                      item.key
-                    )
-                  }
-                >
-
-                  <IonIcon
-                    icon={
-                      item.icon
-                    }
-                  />
-
-                  <span>
-                    {
-                      t(
-                        item.labelKey
-                      )
-                    }
-                  </span>
-
-                </button>
-
-              )
-            )
-          }
-
+              <span>
+                {t(item.labelKey)}
+              </span>
+            </button>
+          ))}
         </nav>
 
+        {/* Language Selection */}
 
         <LanguageSelector />
 
+        {/* Admin Studio: Authorized Users Only */}
 
-        <button
-          type="button"
-          className="admin-link"
-          onClick={() =>
-            navigate(
-              'admin'
-            )
-          }
-        >
-
-          <IonIcon
-            icon={
-              settingsOutline
+        {canAccessAdmin && (
+          <button
+            type="button"
+            className="admin-link"
+            onClick={() =>
+              navigate('admin')
             }
-          />
+          >
+            <IonIcon
+              icon={settingsOutline}
+            />
 
-          {
-            t(
-              'adminStudio'
-            )
-          }
-
-        </button>
+            {t('adminStudio')}
+          </button>
+        )}
 
       </aside>
 
+      {/* Main Content Area */}
 
       <main
-        ref={
-          mainRef
-        }
+        ref={mainRef}
         className="main-area"
       >
-
-        {
-          children
-        }
-
+        {children}
       </main>
 
+      {/* Mobile Bottom Navigation */}
 
-      <nav
-        className="mobile-bottom-nav"
-      >
+      <nav className="mobile-bottom-nav">
+        {items.map(item => (
+          <button
+            key={item.key}
+            type="button"
+            className={
+              active === item.key
+                ? 'nav-active'
+                : ''
+            }
+            onClick={() =>
+              navigate(item.key)
+            }
+          >
+            <IonIcon icon={item.icon} />
 
-        {
-          items.map(
-            item => (
-
-              <button
-                key={
-                  item.key
-                }
-                type="button"
-                className={
-                  active ===
-                  item.key
-                    ? 'nav-active'
-                    : ''
-                }
-                onClick={() =>
-                  navigate(
-                    item.key
-                  )
-                }
-              >
-
-                <IonIcon
-                  icon={
-                    item.icon
-                  }
-                />
-
-                <span>
-                  {
-                    t(
-                      item.labelKey
-                    )
-                  }
-                </span>
-
-              </button>
-
-            )
-          )
-        }
-
+            <span>
+              {t(item.labelKey)}
+            </span>
+          </button>
+        ))}
       </nav>
 
     </div>
-
   );
 }
