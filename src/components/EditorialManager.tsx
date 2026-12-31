@@ -2105,6 +2105,144 @@ const tabs = [
 
       
 
+{tab === 'Editorial Library' && (
+  <section style={panelStyle}>
+    <span className="eyebrow">
+      UPSC STUDY HUB
+    </span>
+
+    <h2>Editorial Library</h2>
+
+    <p>
+      Search, review and manage saved editorials.
+    </p>
+
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns:
+          'repeat(auto-fit, minmax(220px, 1fr))',
+        gap: 12,
+        marginBottom: 16,
+      }}
+    >
+      <div>
+        <label>Search Editorials</label>
+
+        <input
+          style={inputStyle}
+          type="text"
+          placeholder="Search title, subject or topic..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
+      </div>
+
+      <div>
+        <label>Publication Status</label>
+
+        <select
+          style={inputStyle}
+          value={statusFilter}
+          onChange={e => setStatusFilter(e.target.value)}
+        >
+          <option value="all">All Statuses</option>
+          <option value="draft">Draft</option>
+          <option value="review">Under Review</option>
+          <option value="published">Published</option>
+          <option value="archived">Archived</option>
+        </select>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      className="secondary-btn"
+      onClick={() => void loadLibrary()}
+    >
+      Refresh Library
+    </button>
+
+    <p style={{ marginTop: 16 }}>
+      Showing {filteredLibrary.length} of {library.length}
+      {' '}editorials
+    </p>
+
+    {filteredLibrary.length === 0 && (
+      <div style={panelStyle}>
+        <p>No matching editorials found.</p>
+        <p>
+          Try changing the search or publication status,
+          or refresh the library.
+        </p>
+      </div>
+    )}
+
+    <div
+      style={{
+        display: 'grid',
+        gap: 12,
+        marginTop: 16,
+      }}
+    >
+      {filteredLibrary.map(item => (
+        <article
+          key={item.id}
+          style={{
+            ...panelStyle,
+            marginBottom: 0,
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 8,
+            }}
+          >
+            <small>{item.publication_date}</small>
+
+            <span
+              style={{
+                padding: '5px 10px',
+                borderRadius: 8,
+                background: 'rgba(20,184,166,0.12)',
+                color: '#5eead4',
+                textTransform: 'capitalize',
+              }}
+            >
+              {item.status}
+            </span>
+          </div>
+
+          <h3>{item.title}</h3>
+
+          <p>
+            {item.subject}
+            {' · '}
+            {item.gs_papers?.join(', ')}
+          </p>
+
+          <p>
+            {item.quick_summary || item.original_headline}
+          </p>
+
+          <button
+            type="button"
+            className="secondary-btn"
+            disabled={busy}
+            onClick={() => void edit(item)}
+          >
+            Open / Edit Editorial
+          </button>
+        </article>
+      ))}
+    </div>
+  </section>
+)}
+
 {/* BULK JSON EDITORIAL IMPORT */}
 
 {tab === 'Bulk JSON Import' && (
