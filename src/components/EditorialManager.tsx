@@ -2226,7 +2226,7 @@ const tabs = [
           </p>
 
           <p>
-            {item.quick_summary || item.original_headline}
+           {String(item.quick_summary || item.original_headline || '')}
           </p>
 
           <button
