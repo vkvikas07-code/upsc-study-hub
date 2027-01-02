@@ -474,6 +474,51 @@ const [page, setPage] = useState(0);
 const [attempt, setAttempt] = useState(0);
 const [state, setState] = useState<Load<{ items: Summary[]; count: number }>>({ status: 'loading' });
 const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [dashboard, setDashboard] = useState<{
+  total: number;
+  completed: number;
+  bookmarked: number;
+} | null>(null);
+
+const [lastRead, setLastRead] = useState<{
+  id: string;
+  title: string;
+} | null>(() => {
+  try {
+    const saved = localStorage.getItem(
+      'upsc-editorial-last-read'
+    );
+
+    if (!saved) return null;
+
+    const parsed = JSON.parse(saved);
+
+    return parsed &&
+      typeof parsed.id === 'string' &&
+      typeof parsed.title === 'string'
+      ? parsed
+      : null;
+  } catch {
+    return null;
+  }
+});
+
+function openEditorial(id: string, title: string) {
+  const recent = { id, title };
+
+  setLastRead(recent);
+
+  try {
+    localStorage.setItem(
+      'upsc-editorial-last-read',
+      JSON.stringify(recent)
+    );
+  } catch {
+    // Storage unavailable.
+  }
+
+  setSelectedId(id);
+}
 
 const [bookmarks, setBookmarks] = useState<string[]>(() => {
   try {
@@ -646,6 +691,102 @@ return () => { cancelled = true; };
   completedIds
 ]);
 
+  useEffect(() => {
+  let cancelled = false;
+
+  async function loadDashboard() {
+    try {
+      const totalRequest = client()
+        .from('editorials')
+        .select('id', {
+          count: 'exact',
+          head: true
+        })
+        .eq('status', 'published');
+
+      const completedRequest = completedIds.length
+        ? client()
+            .from('editorials')
+            .select('id', {
+              count: 'exact',
+              head: true
+            })
+            .eq('status', 'published')
+            .in('id', completedIds)
+        : Promise.resolve({
+            count: 0,
+            error: null
+          });
+
+      const bookmarkedRequest = bookmarks.length
+        ? client()
+            .from('editorials')
+            .select('id', {
+              count: 'exact',
+              head: true
+            })
+            .eq('status', 'published')
+            .in('id', bookmarks)
+        : Promise.resolve({
+            count: 0,
+            error: null
+          });
+
+      const [total, completed, bookmarked] =
+        await Promise.all([
+          totalRequest,
+          completedRequest,
+          bookmarkedRequest
+        ]);
+
+      if (
+        total.error ||
+        completed.error ||
+        bookmarked.error
+      ) {
+        throw new Error(
+          'Unable to load dashboard statistics'
+        );
+      }
+
+      if (!cancelled) {
+        setDashboard({
+          total: total.count ?? 0,
+          completed: completed.count ?? 0,
+          bookmarked: bookmarked.count ?? 0
+        });
+      }
+    } catch {
+      if (!cancelled) {
+        setDashboard(null);
+      }
+    }
+  }
+
+  void loadDashboard();
+
+  return () => {
+    cancelled = true;
+  };
+}, [completedIds, bookmarks, attempt]);
+
+const pendingCount = dashboard
+  ? Math.max(
+      0,
+      dashboard.total - dashboard.completed
+    )
+  : 0;
+
+const completionPercentage =
+  dashboard && dashboard.total > 0
+    ? Math.min(
+        100,
+        Math.round(
+          dashboard.completed /
+          dashboard.total * 100
+        )
+      )
+    : 0;
 if (selectedId) return <EditorialDetail key={selectedId} id={selectedId} onBack={() => setSelectedId(null)} />;
 
 const periods: [Period, string][] = [['latest', 'All published'], ['daily', 'Daily'], ['monthly', 'Monthly revision'], ['yearly', 'Yearly revision']];
@@ -690,20 +831,173 @@ return <div style={stack}>
     marginBottom: 16
   }}
 >
-  <h3 style={{ marginTop: 0 }}>
-    My Reading Progress
-  </h3>
+  <h3 style={{
+  marginTop: 0,
+  marginBottom: 16
+}}>
+  My Editorial Performance
+</h3>
 
+<div style={{
+  display: 'grid',
+  gridTemplateColumns:
+    'repeat(auto-fit, minmax(130px, 1fr))',
+  gap: 12,
+  marginBottom: 20
+}}>
+  {[
+    {
+      label: 'Total Editorials',
+      value: dashboard?.total,
+      color: '#5eead4'
+    },
+    {
+      label: 'Completed',
+      value: dashboard?.completed,
+      color: '#4ade80'
+    },
+    {
+      label: 'Pending',
+      value: dashboard
+        ? pendingCount
+        : undefined,
+      color: '#fbbf24'
+    },
+    {
+      label: 'Bookmarked',
+      value: dashboard?.bookmarked,
+      color: '#a78bfa'
+    }
+  ].map(stat => (
+    <div
+      key={stat.label}
+      style={{
+        padding: 16,
+        borderRadius: 14,
+        border:
+          '1px solid rgba(148,163,184,0.18)',
+        background: 'rgba(148,163,184,0.04)'
+      }}
+    >
+      <div style={{
+        fontSize: 13,
+        opacity: 0.8
+      }}>
+        {stat.label}
+      </div>
+
+      <div style={{
+        fontSize: 30,
+        fontWeight: 700,
+        color: stat.color,
+        marginTop: 8
+      }}>
+        {stat.value ?? '—'}
+      </div>
+    </div>
+  ))}
+</div>
+
+<div style={{
+  marginBottom: 20
+}}>
   <div style={{
-    fontSize: 28,
-    fontWeight: 700,
-    color: '#5eead4'
+    display: 'flex',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginBottom: 10
   }}>
-    {completedIds.length}
+    <strong>Reading Completion</strong>
+
+    <strong style={{
+      color: '#5eead4'
+    }}>
+      {dashboard
+        ? completionPercentage + '%'
+        : '—'}
+    </strong>
   </div>
 
-  <p>
-    Editorials marked as completed
+  <div
+    role="progressbar"
+    aria-label="Reading completion"
+    aria-valuemin={0}
+    aria-valuemax={100}
+    aria-valuenow={
+      dashboard
+        ? completionPercentage
+        : undefined
+    }
+    style={{
+      height: 10,
+      background: 'rgba(148,163,184,0.15)',
+      borderRadius: 20,
+      overflow: 'hidden'
+    }}
+  >
+    <div style={{
+      height: '100%',
+      width: completionPercentage + '%',
+      background:
+        'linear-gradient(90deg,#14b8a6,#4ade80)',
+      borderRadius: 20,
+      transition: 'width 0.3s ease'
+    }} />
+  </div>
+
+  <p style={{
+    fontSize: 13,
+    opacity: 0.8,
+    marginTop: 10
+  }}>
+    {dashboard
+      ? dashboard.completed +
+        ' of ' +
+        dashboard.total +
+        ' published editorials completed'
+      : 'Dashboard statistics unavailable.'}
+  </p>
+</div>
+
+{lastRead && (
+  <div style={{
+    padding: 16,
+    marginBottom: 20,
+    borderRadius: 14,
+    border:
+      '1px solid rgba(20,184,166,0.3)',
+    background: 'rgba(20,184,166,0.05)'
+  }}>
+    <div style={{
+      color: '#5eead4',
+      fontWeight: 700,
+      marginBottom: 8
+    }}>
+      Continue Reading
+    </div>
+
+    <div style={{
+      fontWeight: 600,
+      marginBottom: 12
+    }}>
+      {lastRead.title}
+    </div>
+
+    <button
+      type="button"
+      className="primary-btn"
+      style={button}
+      onClick={() =>
+        openEditorial(
+          lastRead.id,
+          lastRead.title
+        )
+      }
+    >
+      Resume Editorial
+    </button>
+  </div>
+)}
   </p>
 
   <div style={row}>
@@ -813,7 +1107,9 @@ value={search} onChange={event => setSearch(event.target.value)} />
     type="button"
     className="primary-btn"
     style={button}
-    onClick={() => setSelectedId(item.id)}
+   onClick={() =>
+  openEditorial(item.id, item.title)
+}
   >
     Read editorial
   </button>
