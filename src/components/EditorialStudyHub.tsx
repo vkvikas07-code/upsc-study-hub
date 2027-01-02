@@ -994,11 +994,10 @@ return <div style={stack}>
         )
       }
     >
-      Resume Editorial
+          Resume Editorial
     </button>
   </div>
 )}
-  </p>
 
   <div style={row}>
     <button
