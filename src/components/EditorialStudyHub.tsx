@@ -475,6 +475,45 @@ const [attempt, setAttempt] = useState(0);
 const [state, setState] = useState<Load<{ items: Summary[]; count: number }>>({ status: 'loading' });
 const [selectedId, setSelectedId] = useState<string | null>(null);
 
+const [bookmarks, setBookmarks] = useState<string[]>(() => {
+  try {
+    const saved = localStorage.getItem(
+      'upsc-editorial-bookmarks'
+    );
+
+    const parsed = saved ? JSON.parse(saved) : [];
+
+    return Array.isArray(parsed)
+      ? parsed.filter(
+          (id: unknown) => typeof id === 'string'
+        )
+      : [];
+  } catch {
+    return [];
+  }
+});
+
+const [savedOnly, setSavedOnly] = useState(false);
+
+useEffect(() => {
+  try {
+    localStorage.setItem(
+      'upsc-editorial-bookmarks',
+      JSON.stringify(bookmarks)
+    );
+  } catch {
+    // Storage unavailable.
+  }
+}, [bookmarks]);
+
+function toggleBookmark(id: string) {
+  setBookmarks(previous =>
+    previous.includes(id)
+      ? previous.filter(value => value !== id)
+      : [...previous, id]
+  );
+}
+
 useEffect(() => {
 let cancelled = false;
 setState({ status: 'loading' });
@@ -487,6 +526,22 @@ return;
 }
 let query = client().from('editorials').select(LIST_COLUMNS, { count: 'exact' })
 .eq('status', 'published');
+  if (savedOnly) {
+  if (bookmarks.length === 0) {
+    if (!cancelled) {
+      setState({
+        status: 'ready',
+        data: {
+          items: [],
+          count: 0
+        }
+      });
+    }
+    return;
+  }
+
+  query = query.in('id', bookmarks);
+}
 if (subject) query = query.eq('subject', subject);
 if (paper) query = query.contains('gs_papers', [paper]);
 if (activeSearch) query = query.ilike('title', '%' + activeSearch + '%');
@@ -506,7 +561,19 @@ setState({ status: 'error', message: 'Unable to load editorials. Please check yo
 }
 void load();
 return () => { cancelled = true; };
-}, [period, day, month, year, subject, paper, activeSearch, page, attempt]);
+}, [
+  period,
+  day,
+  month,
+  year,
+  subject,
+  paper,
+  activeSearch,
+  page,
+  attempt,
+  savedOnly,
+  bookmarks
+]);
 
 if (selectedId) return <EditorialDetail key={selectedId} id={selectedId} onBack={() => setSelectedId(null)} />;
 
@@ -518,6 +585,34 @@ return <div style={stack}>
 <section className="panel" style={panel}>
 <h2 style={{ margin: '0 0 6px' }}>Editorial Library</h2>
 <p style={{ margin: '0 0 14px' }}>Study published UPSC analysis, revision notes, linked exam questions and original references.</p>
+  <div style={{
+  ...row,
+  marginBottom: 16
+}}>
+  <button
+    type="button"
+    className={
+      savedOnly
+        ? 'filter active'
+        : 'secondary-btn'
+    }
+    style={button}
+    aria-pressed={savedOnly}
+    onClick={() => {
+      setSavedOnly(value => !value);
+      setPage(0);
+      setPeriod('latest');
+      setSubject('');
+      setPaper('');
+      setSearch('');
+      setActiveSearch('');
+    }}
+  >
+    {savedOnly
+      ? 'Show All Editorials'
+      : 'My Bookmarks (' + bookmarks.length + ')'}
+  </button>
+</div>
 <nav style={row} aria-label="Editorial period">
 {periods.map(([value, label]) => <button key={value} type="button"
 className={period === value ? 'filter active' : 'filter'} style={button}
@@ -567,7 +662,35 @@ value={search} onChange={event => setSearch(event.target.value)} />
 {item.quick_summary && <div style={{ ...readable, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 3, overflow: 'hidden' }}>
 {item.quick_summary}
 </div>}
-<button type="button" className="primary-btn" style={button} onClick={() => setSelectedId(item.id)}>Read editorial</button>
+<div style={{
+  ...row,
+  marginTop: 12
+}}>
+  <button
+    type="button"
+    className="primary-btn"
+    style={button}
+    onClick={() => setSelectedId(item.id)}
+  >
+    Read editorial
+  </button>
+
+  <button
+    type="button"
+    className={
+      bookmarks.includes(item.id)
+        ? 'filter active'
+        : 'secondary-btn'
+    }
+    style={button}
+    aria-pressed={bookmarks.includes(item.id)}
+    onClick={() => toggleBookmark(item.id)}
+  >
+    {bookmarks.includes(item.id)
+      ? '★ Saved — Remove'
+      : '☆ Save for Later'}
+  </button>
+</div>
 </article>)}
 {pageCount > 1 && <nav aria-label="Editorial pages" style={{ ...row, justifyContent: 'center' }}>
 <button type="button" className="secondary-btn" disabled={page === 0} onClick={() => setPage(value => Math.max(0, value - 1))}>Previous</button>
