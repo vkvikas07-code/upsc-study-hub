@@ -495,6 +495,48 @@ const [bookmarks, setBookmarks] = useState<string[]>(() => {
 
 const [savedOnly, setSavedOnly] = useState(false);
 
+const [completedIds, setCompletedIds] = useState<string[]>(() => {
+  try {
+    const saved = localStorage.getItem(
+      'upsc-editorial-completed'
+    );
+
+    const parsed = saved ? JSON.parse(saved) : [];
+
+    return Array.isArray(parsed)
+      ? parsed.filter(
+          (id: unknown) => typeof id === 'string'
+        )
+      : [];
+  } catch {
+    return [];
+  }
+});
+
+const [readingFilter, setReadingFilter] =
+  useState<'all' | 'read' | 'unread'>('all');
+
+useEffect(() => {
+  try {
+    localStorage.setItem(
+      'upsc-editorial-completed',
+      JSON.stringify(completedIds)
+    );
+  } catch {
+    // Storage unavailable.
+  }
+}, [completedIds]);
+
+function toggleCompleted(id: string) {
+  setCompletedIds(previous =>
+    previous.includes(id)
+      ? previous.filter(value => value !== id)
+      : [...previous, id]
+  );
+
+  setPage(0);
+}
+
 useEffect(() => {
   try {
     localStorage.setItem(
@@ -542,6 +584,33 @@ let query = client().from('editorials').select(LIST_COLUMNS, { count: 'exact' })
 
   query = query.in('id', bookmarks);
 }
+  if (readingFilter === 'read') {
+  if (completedIds.length === 0) {
+    if (!cancelled) {
+      setState({
+        status: 'ready',
+        data: {
+          items: [],
+          count: 0
+        }
+      });
+    }
+    return;
+  }
+
+  query = query.in('id', completedIds);
+}
+
+if (
+  readingFilter === 'unread' &&
+  completedIds.length > 0
+) {
+  query = query.not(
+    'id',
+    'in',
+    '(' + completedIds.join(',') + ')'
+  );
+}
 if (subject) query = query.eq('subject', subject);
 if (paper) query = query.contains('gs_papers', [paper]);
 if (activeSearch) query = query.ilike('title', '%' + activeSearch + '%');
@@ -571,8 +640,10 @@ return () => { cancelled = true; };
   activeSearch,
   page,
   attempt,
-  savedOnly,
-  bookmarks
+   savedOnly,
+  bookmarks,
+  readingFilter,
+  completedIds
 ]);
 
 if (selectedId) return <EditorialDetail key={selectedId} id={selectedId} onBack={() => setSelectedId(null)} />;
@@ -613,6 +684,78 @@ return <div style={stack}>
       : 'My Bookmarks (' + bookmarks.length + ')'}
   </button>
 </div>
+  <section
+  style={{
+    ...panel,
+    marginBottom: 16
+  }}
+>
+  <h3 style={{ marginTop: 0 }}>
+    My Reading Progress
+  </h3>
+
+  <div style={{
+    fontSize: 28,
+    fontWeight: 700,
+    color: '#5eead4'
+  }}>
+    {completedIds.length}
+  </div>
+
+  <p>
+    Editorials marked as completed
+  </p>
+
+  <div style={row}>
+    <button
+      type="button"
+      className={
+        readingFilter === 'all'
+          ? 'filter active'
+          : 'filter'
+      }
+      style={button}
+      onClick={() => {
+        setReadingFilter('all');
+        setPage(0);
+      }}
+    >
+      All
+    </button>
+
+    <button
+      type="button"
+      className={
+        readingFilter === 'read'
+          ? 'filter active'
+          : 'filter'
+      }
+      style={button}
+      onClick={() => {
+        setReadingFilter('read');
+        setPage(0);
+      }}
+    >
+      Completed
+    </button>
+
+    <button
+      type="button"
+      className={
+        readingFilter === 'unread'
+          ? 'filter active'
+          : 'filter'
+      }
+      style={button}
+      onClick={() => {
+        setReadingFilter('unread');
+        setPage(0);
+      }}
+    >
+      Unread
+    </button>
+  </div>
+</section>
 <nav style={row} aria-label="Editorial period">
 {periods.map(([value, label]) => <button key={value} type="button"
 className={period === value ? 'filter active' : 'filter'} style={button}
@@ -686,9 +829,25 @@ value={search} onChange={event => setSearch(event.target.value)} />
     aria-pressed={bookmarks.includes(item.id)}
     onClick={() => toggleBookmark(item.id)}
   >
-    {bookmarks.includes(item.id)
+       {bookmarks.includes(item.id)
       ? '★ Saved — Remove'
       : '☆ Save for Later'}
+  </button>
+
+  <button
+    type="button"
+    className={
+      completedIds.includes(item.id)
+        ? 'filter active'
+        : 'secondary-btn'
+    }
+    style={button}
+    aria-pressed={completedIds.includes(item.id)}
+    onClick={() => toggleCompleted(item.id)}
+  >
+    {completedIds.includes(item.id)
+      ? '✓ Completed — Undo'
+      : 'Mark as Read'}
   </button>
 </div>
 </article>)}
