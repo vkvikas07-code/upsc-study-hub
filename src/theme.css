@@ -1050,3 +1050,50 @@ select:-webkit-autofill:focus {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* =========================================================
+   UPSC STUDY HUB
+   GLOBAL HEADER AND SCROLLING FIX
+========================================================= */
+
+.main-area .topbar {
+  position: relative;
+  top: auto;
+  z-index: 10;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  margin-bottom: 16px;
+  flex-shrink: 0;
+}
+
+.main-area {
+  min-width: 0;
+  scroll-behavior: auto;
+  scroll-padding-top: 16px;
+}
+
+.main-area .page-wrap {
+  min-width: 0;
+}
+
+/* Desktop layout */
+
+@media (min-width: 1000px) {
+  .main-area .topbar {
+    min-height: 96px;
+    margin-bottom: 18px;
+  }
+}
+
+/* Mobile and Android layout */
+
+@media (max-width: 999px) {
+  .main-area .topbar {
+    min-height: 76px;
+    margin-bottom: 12px;
+  }
+}
+
+/* END OF HEADER AND SCROLLING FIX */
