@@ -217,7 +217,7 @@ date.getDate()
 '0'
 );
 
-return ${year}-${month}-${day};
+return `${year}-${month}-${day}`;
 }
 
 function getMonthKey(
@@ -246,7 +246,7 @@ date.getMonth() +
 '0'
 );
 
-return ${year}-${month};
+return `${year}-${month}`;
 }
 
 function getYearKey(
@@ -308,7 +308,7 @@ now.getDate()
 '0'
 );
 
-return ${year}-${month}-${day};
+return `${year}-${month}-${day}`;
 }
 
 function formatArchiveDay(
